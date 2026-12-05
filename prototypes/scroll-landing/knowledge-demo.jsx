@@ -122,7 +122,7 @@ export function KnowledgeDemo() {
           </header>
           <div className="knowledge-frame">
             <div className="knowledge-target" ref={target} aria-hidden="true"></div>
-            <img ref={jar} className="bean-jar" src="./knowledge/bean-jar.png" width="630" height="840" alt="" loading="lazy" />
+            <img ref={jar} className="bean-jar" src="./knowledge/bean-jar.svg" width="630" height="840" alt="" loading="lazy" />
             <ul className="knowledge-nodes" ref={labels} aria-label="승인한 Bean" hidden={!browsing && visual !== 'fallback'}>
               {beans.map(bean => (
                 <li key={bean.id}>
@@ -174,7 +174,7 @@ export function KnowledgeDemo() {
           <ul className="knowledge-brews" ref={rail} aria-label="활성 링크에 지정한 받는 사람">
             {activeBrews.map(({ recipient }) => (
               <li key={recipient}>
-                <img className="brew-cup" src="./knowledge/coffee.png" width="28" height="28" alt="" />
+                <img className="brew-cup" src="./knowledge/coffee.svg" width="28" height="28" alt="" />
                 <span>{recipient}</span>
               </li>
             ))}
