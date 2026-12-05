@@ -139,18 +139,36 @@ export async function resolveOAuthClient(
 
   // Support Client ID Metadata Documents (HTTPS URL client_id) with strict SSRF protection.
   if (!isSafeCimdUrl(clientId)) return null;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 3000);
   try {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 3000);
     const resp = await fetchFn(clientId, {
       headers: { Accept: "application/json" },
       redirect: "error",
       signal: controller.signal,
     });
-    clearTimeout(timer);
-    if (!resp.ok) return null;
-    const rawText = await resp.text();
-    if (rawText.length > 16_384) return null;
+    if (!resp.ok || !resp.body) return null;
+    const reader = resp.body.getReader();
+    const chunks: Uint8Array[] = [];
+    let totalBytes = 0;
+    const maxBytes = 16_384;
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      totalBytes += value.byteLength;
+      if (totalBytes > maxBytes) {
+        await reader.cancel().catch(() => {});
+        return null;
+      }
+      chunks.push(value);
+    }
+    const combined = new Uint8Array(totalBytes);
+    let offset = 0;
+    for (const chunk of chunks) {
+      combined.set(chunk, offset);
+      offset += chunk.byteLength;
+    }
+    const rawText = new TextDecoder().decode(combined);
     const doc = JSON.parse(rawText) as { client_id?: string; client_name?: string; redirect_uris?: unknown };
     if (doc.client_id !== clientId) return null;
     const redirectUris = Array.isArray(doc.redirect_uris)
@@ -169,6 +187,8 @@ export async function resolveOAuthClient(
     return { client_id: clientId, client_name: clientName, redirect_uris: redirectUris };
   } catch {
     return null;
+  } finally {
+    clearTimeout(timer);
   }
 }
 

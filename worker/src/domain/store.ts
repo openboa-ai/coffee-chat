@@ -102,6 +102,7 @@ export const LIMITS = {
   MAX_PATS_PER_AUTHOR: 20,
   MAX_GRANTS_PER_AUTHOR: 50,
   MAX_BEAN_TEXT_CHARS: 8000,
+  MAX_BEAN_JSON_BYTES: 20_000,
   MAX_TITLE_CHARS: 120,
   MAX_SUMMARY_CHARS: 300,
   MAX_TAGS_PER_BEAN: 5,
@@ -382,6 +383,10 @@ export async function listBeanRevisions(db: D1Database, ownerId: string, beanId:
   }));
 }
 
+export function fitsBeanByteLimit(approvedText: string): boolean {
+  return encoder.encode(JSON.stringify(approvedText)).length <= LIMITS.MAX_BEAN_JSON_BYTES;
+}
+
 export async function saveBean(
   db: D1Database,
   ownerId: string,
@@ -405,24 +410,17 @@ export async function saveBean(
   const source: BeanSource = input.source ?? "roast_mcp";
 
   if (input.expected_revision === 0) {
-    const quota = await db.prepare(`SELECT COUNT(*) AS cnt FROM beans WHERE owner_id = ?`)
-      .bind(ownerId).first<{ cnt: number }>();
-    const existing = await db.prepare(
-      `SELECT id, title, summary, approved_text, tags_json, context_kind, visibility, revision, created_at, updated_at
-       FROM beans WHERE owner_id = ? AND id = ?`,
-    ).bind(ownerId, input.id).first<BeanRow>();
-
-    if (!existing && (quota?.cnt ?? 0) >= LIMITS.MAX_BEANS_PER_AUTHOR) {
-      return { state: "quota_exceeded" as const, id: input.id, limit: LIMITS.MAX_BEANS_PER_AUTHOR };
-    }
-
     const [insertRes] = await db.batch<BeanRow>([
       db.prepare(
         `INSERT INTO beans (owner_id, id, title, summary, approved_text, tags_json, context_kind, visibility, revision)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1)
+         SELECT ?, ?, ?, ?, ?, ?, ?, ?, 1
+         WHERE (SELECT COUNT(*) FROM beans WHERE owner_id = ?) < ?
          ON CONFLICT (owner_id, id) DO NOTHING
          RETURNING id, title, summary, approved_text, tags_json, context_kind, visibility, revision, created_at, updated_at`,
-      ).bind(ownerId, input.id, title, summary, input.approved_text, tagsJson, contextKind, visibility),
+      ).bind(
+        ownerId, input.id, title, summary, input.approved_text, tagsJson, contextKind, visibility,
+        ownerId, LIMITS.MAX_BEANS_PER_AUTHOR,
+      ),
       db.prepare(
         `INSERT OR IGNORE INTO bean_revisions (owner_id, bean_id, revision, title, summary, approved_text, tags_json, context_kind, source)
          SELECT owner_id, id, revision, title, summary, approved_text, tags_json, context_kind, ?
@@ -437,13 +435,16 @@ export async function saveBean(
       return { state: "saved" as const, id: input.id, revision: 1, bean: serializeBean(inserted) };
     }
 
-    const current = existing ?? await db.prepare(
+    const current = await db.prepare(
       `SELECT id, title, summary, approved_text, tags_json, context_kind, visibility, revision, created_at, updated_at
        FROM beans WHERE owner_id = ? AND id = ?`,
     ).bind(ownerId, input.id).first<BeanRow>();
 
+    if (!current) {
+      return { state: "quota_exceeded" as const, id: input.id, limit: LIMITS.MAX_BEANS_PER_AUTHOR };
+    }
     if (
-      current?.revision === 1
+      current.revision === 1
       && current.title === title
       && current.summary === summary
       && current.approved_text === input.approved_text
@@ -453,7 +454,7 @@ export async function saveBean(
     ) {
       return { state: "saved" as const, id: input.id, revision: 1, bean: serializeBean(current) };
     }
-    return { state: "conflict" as const, id: input.id, current_revision: current?.revision };
+    return { state: "conflict" as const, id: input.id, current_revision: current.revision };
   }
 
   const nextRevision = input.expected_revision + 1;
@@ -564,27 +565,18 @@ export async function createBrew(
     ? new Date(Date.now() + Math.min(input.expires_in_days, 365) * 86_400_000).toISOString()
     : null;
 
-  const existingBefore = await db.prepare(
-    `SELECT id, label, note_for_guest, active, close_on_finish, expires_at, read_count, last_read_at, created_at, updated_at
-     FROM brews WHERE id = ?`,
-  ).bind(input.id).first<BrewRow & { owner_id?: string }>();
-
-  if (!existingBefore) {
-    const quota = await db.prepare(`SELECT COUNT(*) AS cnt FROM brews WHERE owner_id = ?`)
-      .bind(ownerId).first<{ cnt: number }>();
-    if ((quota?.cnt ?? 0) >= LIMITS.MAX_BREWS_PER_AUTHOR) {
-      return { state: "quota_exceeded" as const, limit: LIMITS.MAX_BREWS_PER_AUTHOR };
-    }
-  }
-
   const token = randomToken(32);
   const hash = await sha256Hex(token);
   const inserted = await db.prepare(
     `INSERT INTO brews (id, owner_id, token_digest, label, note_for_guest, close_on_finish, expires_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?)
+     SELECT ?, ?, ?, ?, ?, ?, ?
+     WHERE (SELECT COUNT(*) FROM brews WHERE owner_id = ?) < ?
      ON CONFLICT (id) DO NOTHING
      RETURNING id, label, note_for_guest, active, close_on_finish, expires_at, read_count, last_read_at, created_at, updated_at`,
-  ).bind(input.id, ownerId, hash, label, noteForGuest, Number(closeOnFinish), expiresAt).first<BrewRow>();
+  ).bind(
+    input.id, ownerId, hash, label, noteForGuest, Number(closeOnFinish), expiresAt,
+    ownerId, LIMITS.MAX_BREWS_PER_AUTHOR,
+  ).first<BrewRow>();
 
   if (inserted) {
     await recordAuditEvent(db, ownerId, "brew.created", "brew", input.id, {
@@ -598,12 +590,15 @@ export async function createBrew(
   }
 
   const existing = await db.prepare(
-    `SELECT id, label, note_for_guest, active, close_on_finish, expires_at, read_count, last_read_at, created_at, updated_at
-     FROM brews WHERE id = ? AND owner_id = ?`,
-  ).bind(input.id, ownerId).first<BrewRow>();
+    `SELECT id, owner_id, label, note_for_guest, active, close_on_finish, expires_at, read_count, last_read_at, created_at, updated_at
+     FROM brews WHERE id = ?`,
+  ).bind(input.id).first<BrewRow & { owner_id: string }>();
 
+  if (!existing) {
+    return { state: "quota_exceeded" as const, limit: LIMITS.MAX_BREWS_PER_AUTHOR };
+  }
   if (
-    existing
+    existing.owner_id === ownerId
     && existing.label === label
     && existing.note_for_guest === noteForGuest
     && Boolean(existing.close_on_finish) === closeOnFinish

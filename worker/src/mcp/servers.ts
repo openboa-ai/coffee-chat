@@ -6,6 +6,7 @@ import {
   createBrew,
   deleteBean,
   finishBrew,
+  fitsBeanByteLimit,
   getBean,
   listBeans,
   listBrews,
@@ -18,7 +19,7 @@ import type { AppEnv } from "../env";
 
 const uuidSchema = z.uuid();
 const guestTokenSchema = z.string().regex(GUEST_TOKEN_PATTERN);
-const approvedTextSchema = z.string().min(1).max(LIMITS.MAX_BEAN_TEXT_CHARS).refine(v => v.trim().length > 0);
+const approvedTextSchema = z.string().min(1).max(LIMITS.MAX_BEAN_TEXT_CHARS).refine(v => v.trim().length > 0 && fitsBeanByteLimit(v));
 const titleSchema = z.string().trim().min(1).max(LIMITS.MAX_TITLE_CHARS);
 const summarySchema = z.string().trim().min(1).max(LIMITS.MAX_SUMMARY_CHARS);
 const tagsSchema = z.array(z.string().trim().min(1).max(LIMITS.MAX_TAG_CHARS)).max(LIMITS.MAX_TAGS_PER_BEAN);

@@ -42,6 +42,7 @@ import {
   deleteAuthorAccount,
   deleteBean,
   exportAuthorData,
+  fitsBeanByteLimit,
   getAuthorById,
   getBean,
   listBeanRevisions,
@@ -559,7 +560,7 @@ export async function handleBrowserApiRoutes(
     if (!body?.approved_consent) {
       return { response: jsonResponse({ error: "explicit_consent_required" }, requestUrl, { status: 400 }), authKind: "session" };
     }
-    if (typeof body.approved_text !== "string" || !body.approved_text.trim() || body.approved_text.length > LIMITS.MAX_BEAN_TEXT_CHARS) {
+    if (typeof body.approved_text !== "string" || !body.approved_text.trim() || body.approved_text.length > LIMITS.MAX_BEAN_TEXT_CHARS || !fitsBeanByteLimit(body.approved_text)) {
       return { response: jsonResponse({ error: "invalid_approved_text" }, requestUrl, { status: 400 }), authKind: "session" };
     }
     const id = body.id && uuidSchema.safeParse(body.id).success ? body.id : crypto.randomUUID();
@@ -636,7 +637,7 @@ export async function handleBrowserApiRoutes(
       if (!body?.approved_consent || typeof body.expected_revision !== "number" || body.expected_revision < 1) {
         return { response: jsonResponse({ error: "explicit_consent_and_revision_required" }, requestUrl, { status: 400 }), authKind: "session" };
       }
-      if (typeof body.approved_text !== "string" || !body.approved_text.trim() || body.approved_text.length > LIMITS.MAX_BEAN_TEXT_CHARS) {
+      if (typeof body.approved_text !== "string" || !body.approved_text.trim() || body.approved_text.length > LIMITS.MAX_BEAN_TEXT_CHARS || !fitsBeanByteLimit(body.approved_text)) {
         return { response: jsonResponse({ error: "invalid_approved_text" }, requestUrl, { status: 400 }), authKind: "session" };
       }
       const kind = contextKindSchema.safeParse(body.context_kind).success

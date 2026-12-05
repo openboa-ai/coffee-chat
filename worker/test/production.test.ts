@@ -862,9 +862,10 @@ describe("Coffee Chat Production Backend & Security Suite", () => {
     });
     expect(staleSharedRetry.status).toBe(409);
 
-    // 7. Oversized 8,000-char Korean singleton Bean obeys <= 24,000-byte content budget with truncated=true
+    // 7. Serialized byte cap (<= 20,000 bytes) enforced at save time so every accepted Bean is fully retrievable,
+    // while defense-in-depth truncation still bounds any oversized legacy row to <= 24,000 bytes.
     const hugeBeanId = crypto.randomUUID();
-    const hugeKorean = "가".repeat(8000); // 24,000 UTF-8 bytes before JSON metadata!
+    const hugeKorean = "가".repeat(8000); // 24,000 UTF-8 bytes > 20,000 save cap
     const hugeSave = await callWorker(handler, "/api/beans", {
       method: "POST",
       headers: {
@@ -884,7 +885,39 @@ describe("Coffee Chat Production Backend & Security Suite", () => {
         approved_consent: true,
       }),
     });
-    expect(hugeSave.status).toBe(201);
+    expect(hugeSave.status).toBe(400);
+
+    const maxValidBeanId = crypto.randomUUID();
+    const maxValidKorean = "가".repeat(6500); // 19,500 UTF-8 bytes <= 20,000 save cap
+    const maxValidSave = await callWorker(handler, "/api/beans", {
+      method: "POST",
+      headers: {
+        Origin: ORIGIN,
+        "Sec-Fetch-Site": "same-origin",
+        "X-Coffee-Chat-CSRF": "1",
+        Cookie: sessionCookie,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        id: maxValidBeanId,
+        title: "최대 허용 한국어 기록",
+        summary: "단건 전체 조회 보장 테스트",
+        approved_text: maxValidKorean,
+        tags: ["budget"],
+        context_kind: "experience",
+        approved_consent: true,
+      }),
+    });
+    expect(maxValidSave.status).toBe(201);
+
+    // Insert legacy oversized row directly to verify defense-in-depth byte budget
+    const reviewAuthorId = ((await (await callWorker(handler, "/api/me", {
+      headers: { Cookie: sessionCookie },
+    })).json()) as { author: { id: string } }).author.id;
+    await typedEnv.DB.prepare(
+      `INSERT INTO beans (owner_id, id, title, summary, approved_text, tags_json, context_kind, visibility, revision)
+       VALUES (?, ?, ?, ?, ?, '["budget"]', 'experience', 'shared', 1)`,
+    ).bind(reviewAuthorId, hugeBeanId, "대용량 한국어 기록", "바이트 예산 경계 테스트", hugeKorean).run();
 
     // Create 2 Brews and verify /api/brews pagination + huge singleton read_brew truncation
     const b1 = await (await callWorker(handler, "/api/brews", {
@@ -923,6 +956,15 @@ describe("Coffee Chat Production Backend & Security Suite", () => {
     expect(page2.brews[0].id).not.toBe(page1.brews[0].id);
 
     const brewToken = new URL(b1.url).hash.slice(1);
+    const fullValidRead = await mcpTool(handler, "/mcp/guest", "read_brew", {
+      token: brewToken,
+      mode: "content",
+      bean_ids: [maxValidBeanId],
+    });
+    expect(fullValidRead.isError).toBe(false);
+    expect(fullValidRead.data.truncated).toBeUndefined();
+    expect(fullValidRead.data.beans[0].approved_text).toBe(maxValidKorean);
+
     const hugeRead = await mcpTool(handler, "/mcp/guest", "read_brew", {
       token: brewToken,
       mode: "content",
