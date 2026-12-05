@@ -1,6 +1,6 @@
 # Coffee Chat Production Master Specification (`SPEC.md`)
 
-**Status:** Canonical production specification (`v1.0`).  
+**Status:** Canonical production specification (`v1.0`).
 **Scope:** End-to-end production architecture covering `START.md` agent routing, Cloudflare Worker + D1 backend, multi-provider OAuth (LinkedIn, GitHub, Google), MCP OAuth 2.1, 2-stage Bean retrieval, Roast & Brew v2 skills, unified Yogurt React web application, observability, and CI verification gates.
 
 ---

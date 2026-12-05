@@ -4,7 +4,7 @@
 
 - Node.js 22+ and npm
 - Python 3.11+ (for repository checks and skill evals)
-- Cloudflare account with Workers, D1 (`coffee-chat-db`), and KV namespace (`OAUTH_KV`) configured
+- Cloudflare account with Workers and D1 (`coffee-chat-db`) configured
 - OAuth app credentials for LinkedIn (OpenID Connect), GitHub (OAuth App), and Google (OAuth 2.0 Web Client)
 
 ## Local development
@@ -17,7 +17,7 @@ npm --prefix web ci
 # 2. Apply local D1 migrations
 npm --prefix worker run db:migrate:local
 
-# 3. Build web assets into worker/public (or run Vite dev server proxying /api, /oauth, /mcp)
+# 3. Build web assets into web/dist (served by Worker Static Assets) or run Vite dev server
 npm --prefix web run build
 npm --prefix worker run dev
 ```
@@ -29,18 +29,20 @@ npm --prefix worker run dev
 python3 -I .github/scripts/run_required_tests.py .github/scripts
 python3 -I .github/scripts/run_required_tests.py tools
 
-# Worker typecheck + Miniflare D1/KV/OAuth/MCP test suite
+# Worker typecheck + Miniflare D1/OAuth/MCP test suite
 npm --prefix worker run check
 npm --prefix worker test
 
-# Web typecheck + production build
+# Web typecheck, unit tests, and production build
 npm --prefix web run check
+npm --prefix web run test:unit
 npm --prefix web run build
 
 # Eval dataset & deterministic MCP negative checks
 python3 evals/coffee-chat/replay.py validate
 python3 evals/coffee-chat/hard_negatives.py --validate
 python3 evals/coffee-chat/hard_negatives.py --mcp
+python3 -m unittest evals/coffee-chat/test_eval_harness.py -v
 ```
 
 ## OAuth provider setup (Production cutover checklist)

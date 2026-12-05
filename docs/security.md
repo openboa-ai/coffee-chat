@@ -1,6 +1,6 @@
 # Coffee Chat Security Architecture & Threat Model
 
-**Status:** Canonical security specification (`v1.0`).  
+**Status:** Canonical security specification (`v1.0`).
 **Owner:** Worker auth/MCP boundary (`worker/src/auth/`, `worker/src/mcp/`, `worker/src/security/`) and web CSP/CSRF boundary (`web/`).
 
 ---
