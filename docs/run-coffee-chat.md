@@ -16,7 +16,7 @@ The Vercel project `openboa/coffee-chat` serves `web/` without a build step. Kee
 
 ## Join as a guest
 
-Open your invitation. If Coffee Chat is new to you, paste the page's install prompt into your Codex. Start a fresh chat if needed, then copy the separate invitation prompt into it. The invitation grants access to the author's approved collection while it stays active. The recipient can keep text they already received.
+Open your invitation and use **Copy invitation for Codex**. Paste the prompt into your Codex. If Coffee Chat is missing, Codex offers to install it first. If it asks for a fresh chat after setup, paste the same prompt there. The invitation grants access to the author's approved collection while it stays active. The recipient can keep text they already received.
 
 ## Set up an author
 
