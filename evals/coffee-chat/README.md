@@ -58,7 +58,7 @@ python3 evals/coffee-chat/render_progress.py --summary
 uv run --no-project --with 'matplotlib==3.10.8' python evals/coffee-chat/render_progress.py
 ```
 
-실행 파일은 [results/](results/)에 보존한다. 검토 후 `decision`을 `accepted` 또는 `rejected`로 기록하고 채택·기각 근거를 `decision_reason`에 남긴다. 실패한 후보도 점으로 남고 채택된 후보만 최고 기록선을 갱신한다. `incomplete` 실행은 근거를 보관하고 그래프의 통과율 집계에서 제외한다. 픽스처나 모델 조건이 바뀌면 같은 선에 이어 붙이기 전에 새 기준선을 측정한다. 출력한 `progress.png`는 [프로젝트 README](../../README.md)에 연결돼 있다.
+실행 파일은 [results/](results/)에 보존한다. 검토 후 `decision`을 `accepted` 또는 `rejected`로 기록하고 채택·기각 근거를 `decision_reason`에 남긴다. 실패한 후보도 점으로 남고 채택된 후보만 최고 기록선을 갱신한다. `incomplete` 실행은 근거를 보관하고 그래프의 통과율 집계에서 제외한다. 픽스처나 모델 조건이 바뀌면 같은 선에 이어 붙이기 전에 새 기준선을 측정한다. 출력한 `progress.svg`는 [프로젝트 README](../../README.md)에 연결돼 있다.
 
 ## 판정
 

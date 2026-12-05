@@ -8,7 +8,7 @@ import statistics
 from datetime import datetime, timezone
 
 from comparison import HERE, case_digest, read_json
-from render_progress import ACCENT, INK, MUTED
+from render_progress import ACCENT, INK, MUTED, save_chart
 from replay import load_cases
 from run_hard import HARD_RESULTS
 
@@ -191,7 +191,7 @@ def plot(data):
         panel.spines["bottom"].set_color("#b5ada6")
         panel.tick_params(length=0, labelsize=9, colors=MUTED)
     fig.text(.53, .045, "Full-suite attempts  ·  0 is the baseline  ·  Token use includes cached input", ha="center", color=MUTED, fontsize=9)
-    fig.savefig(HERE / "hard-progress.png", dpi=160, facecolor="white")
+    save_chart(fig, HERE / "hard-progress.svg")
     plt.close(fig)
     baseline = {row["case"]: row for row in attempts[0]["cases"]}
     for trial in data["attempts"][1:]:
@@ -221,7 +221,7 @@ def plot_trial(plt, trial, target, before, after):
         for i, value in enumerate(values):
             label = f"{value:.1f}{unit}" if unit == "k" else f"{value:g}{unit}"
             ax.annotate(label, (i, value), xytext=(0, 4), textcoords="offset points", ha="center", color=INK)
-    fig.savefig(HERE / f"hard-{trial['attempt']}.png", dpi=160, facecolor="white")
+    save_chart(fig, HERE / f"hard-{trial['attempt']}.svg")
     plt.close(fig)
 
 

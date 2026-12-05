@@ -12,6 +12,18 @@ INK = "#272522"
 MUTED = "#736a63"
 
 
+def save_chart(fig, output, *, dpi=170):
+    if output.suffix != ".svg":
+        fig.savefig(output, dpi=dpi, facecolor=fig.get_facecolor())
+        return
+    import matplotlib
+
+    with matplotlib.rc_context({"svg.hashsalt": "coffee-chat-eval", "svg.fonttype": "none"}):
+        fig.savefig(output, facecolor=fig.get_facecolor(), metadata={"Date": None})
+    svg = output.read_text(encoding="utf-8")
+    output.write_text("\n".join(line.rstrip() for line in svg.splitlines()) + "\n", encoding="utf-8")
+
+
 def best_so_far(attempts, values, prefer):
     best = values[0]
     for attempt, value in zip(attempts, values):
@@ -87,14 +99,14 @@ def draw(attempts, rows, output):
             ax.annotate(label, (numbers[0], values[0]), xytext=(9, 4), textcoords="offset points",
                         color=ACCENT, fontsize=10, weight="bold")
     fig.text(.53, .035, "Skill revision attempt  ·  0 is the baseline", ha="center", color=MUTED, fontsize=10)
-    fig.savefig(output, dpi=170, facecolor=fig.get_facecolor())
+    save_chart(fig, output)
     plt.close(fig)
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--results", type=Path, default=ATTEMPTS)
-    parser.add_argument("--output", type=Path, default=HERE / "progress.png")
+    parser.add_argument("--output", type=Path, default=HERE / "progress.svg")
     parser.add_argument("--summary", action="store_true", help="Print measured results without rendering")
     args = parser.parse_args()
     attempts = [attempt for attempt in load_attempts(args.results) if attempt["decision"] != "incomplete"]

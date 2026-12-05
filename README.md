@@ -37,7 +37,7 @@ The [hard suite](evals/coffee-chat/README.md#hill-climbing용-hard-평가셋) co
 
 Attempt 0 measures the current Roast and Brew skills on a fixed set of six single-turn Codex CLI cases with mock Coffee Chat MCP. GPT-6.2 Sol generated the responses and GPT-6.2 Astra judged the transcript assertions. Each assertion is true or false. The chart shows aggregate pass rates, response time, and token use by revision.
 
-![Coffee Chat skill evaluation at attempt 0, with panels for LLM assertions, MCP assertions, response time, and token use](evals/coffee-chat/progress.png)
+![Coffee Chat skill evaluation at attempt 0, with panels for LLM assertions, MCP assertions, response time, and token use](evals/coffee-chat/progress.svg)
 
 | Measure | Baseline |
 | --- | ---: |
