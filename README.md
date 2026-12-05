@@ -6,7 +6,9 @@ ground for good taste
 
 **Capture explicitly confirmed human perspective and apply it reliably across human collaboration and agent judgment.**
 
-In Coffee Chat, a person confirms how they would describe a decision they made. A peer can then ask their agent what mattered in that situation and decide what they would like to discuss together.
+In Coffee Chat, an author confirms how they describe a real work decision, shares a live invitation, and lets a peer ask their own AI agent follow-up questions grounded strictly in that approved knowledge base.
+
+> **AI Agent Entrypoint:** If a user sent you this repository to install Coffee Chat or open an invitation, follow **[START.md](START.md)** step by step.
 
 ## “You two should talk.”
 
@@ -14,45 +16,25 @@ Two experienced professionals meet through an introduction. One recognizes a pro
 
 > “I faced a similar choice. What tipped the decision for you?”
 
-The guest puts the question to their peer's AI and can follow up on the answer. The AI finds experiences in the peer's approved knowledge base that help answer each question. It can explain what the peer chose and why, or say what the peer has not shared. Hearing which consideration mattered more in that situation reveals the person's **Taste**. The guest decides what it means for **fit**, including what they would want to discuss if they worked together.
+The guest puts the question to their own AI agent and follows up naturally in Korean or English. The agent reads the peer's live approved knowledge base of **Beans** via MCP, explains what the author prioritized and why, and identifies what the author has not shared. Hearing which condition tipped the choice reveals the person's **Taste**. The guest forms their own judgment of **Fit** and leaves knowing what they want to discuss directly.
 
-## One plugin, two skills
+## Ultra-simple entry, full control
 
-The public landing page on Vercel shows what a coffee chat feels like. Choose **Copy install prompt** and paste the prompt into your own Codex. Your agent installs Coffee Chat from its official plugin source. Both people install the same plugin this way. It includes two skills and a connection to the MCP server on Cloudflare Workers.
+1. **One-line install & two-line invitation prompts.** Copy a short prompt pointing to this repository (`START.md`), and your agent handles installation and routing cleanly across **OpenAI Codex** (Desktop & CLI), **Claude Code**, **Cursor**, and standard MCP clients.
+2. **Self-service author sign-in & MCP OAuth 2.1.** Sign in at [coffee-chat.openboa.workers.dev](https://coffee-chat.openboa.workers.dev) with **LinkedIn (OIDC)**, **GitHub**, or **Google (OIDC)**, confirm your guest-visible display name, and connect your agent via standard MCP OAuth 2.1 (with scoped Personal Access Tokens available for headless setups).
+3. **Roast builds your versioned knowledge base.** Write and revise **Beans** via Roast in your agent or directly in **My Page**. Every save requires explicit confirmation of the exact wording and sharing scope. Inspect revision history, archive Beans, or permanently delete them anytime.
+4. **Brew hosts live, isolated conversations.** Create links with optional private recipient labels, guest greetings, expiry dates, and `close_on_finish`. Guests need no account or key. `read_brew` uses a fast single-call path for small libraries and automatically switches to 2-stage index-and-fetch retrieval as your knowledge base grows.
 
-1. **Roast builds your knowledge base.** Writing is available to authors who have received private setup instructions. Roast checks your connection before asking for a story. Tell it about a decision, experience, or idea. You can offer a LinkedIn URL if it helps you remember. Review the wording and approve it as a **Bean**. Anyone with an active invitation, including a forwarded one, can read and keep the full text of every Bean you approve.
-2. **Brew hosts the conversation.** Create a link in Codex and send it. The guest opens the invitation and uses its single button to copy a prompt into their own Codex. Codex offers to install the plugin if it is missing. Brew introduces you by the name you agreed to share and answers the guest's questions using your approved experiences. Guests need no account or author key. Each active link includes Beans you approve later.
+[Agent Entrypoint (START.md)](START.md) · [Product Intent](intent.md) · [Production Spec](docs/SPEC.md) · [Security Architecture](docs/security.md)
 
-Later, the author can visit **My Page** on the website to review their saved Beans and see which links they created, any optional recipient labels, and whether each link is active. This view is private and read-only. The author can deactivate or delete individual links in Codex without deleting the original Beans. An optional setting closes a link through MCP when the guest explicitly finishes.
+[System Design](docs/system-design.md) · [Implementation Design](docs/implementation-design.md) · [Run & Deploy](docs/run-coffee-chat.md) · [Evaluation Plan](docs/eval-and-skill-improvement.md)
 
-Coffee Chat supports the same conversation in Korean and English.
-
-[Product intent](intent.md) · [System design](docs/system-design.md) · [Implementation design](docs/implementation-design.md) · [Evaluation and skill improvement](docs/eval-and-skill-improvement.md)
-
-[Engineering principles](docs/engineering/philosophy.md) · [Contributing](CONTRIBUTING.md) · [Repository setup](docs/starter.md) · [Security reporting](SECURITY.md)
+[Engineering Principles](docs/engineering/philosophy.md) · [Contributing](CONTRIBUTING.md) · [Repository Setup](docs/starter.md) · [Security Reporting](SECURITY.md)
 
 ## Skill evaluation
 
-The [hard suite](evals/coffee-chat/README.md#hill-climbing용-hard-평가셋) contains 16 multi-turn cases for skill optimization. Separate matched controls test 10 LLM judgments and six MCP behaviors. Compare complete case pass rates and keep the original CLI panel as a smoke check. [Hard-suite validation evidence](evals/coffee-chat/hard-validation.json)
+The [evaluation kit](evals/coffee-chat/README.md) pairs deterministic MCP trace checks and Hard Negative controls with multi-turn Hard cases testing grounding, role isolation, prompt-injection defense, consent precision, optimistic concurrency, 2-stage retrieval, and link lifecycle management.
 
-Attempt 0 measures the current Roast and Brew skills on a fixed set of six single-turn Codex CLI cases with mock Coffee Chat MCP. GPT-6.2 Sol generated the responses and GPT-6.2 Astra judged the transcript assertions. Each assertion is true or false. The chart shows aggregate pass rates, response time, and token use by revision.
+![Coffee Chat skill evaluation progress](evals/coffee-chat/progress.svg)
 
-![Coffee Chat skill evaluation at attempt 0, with panels for LLM assertions, MCP assertions, response time, and token use](evals/coffee-chat/progress.svg)
-
-| Measure | Baseline |
-| --- | ---: |
-| LLM transcript assertions | **19/20 (95.0%)** |
-| MCP trace assertions | **11/12 (91.7%)** |
-| Cases passing both LLM and MCP checks | **5/6** |
-| Response time | **11.7 s median**, 5/6 within the provisional 20 s limit |
-| Token use | **65.6k median**, 0/6 within the provisional 20k-token limit |
-
-The CLI reported it could not obtain approval in the link-creation case, and the mock received no creation call. Token use includes cached input and serves as the cost proxy. This six-case run is the single-turn smoke baseline. The full Hard baseline and Desktop selection checks are pending. Each completed revision can add a measured point while preserving the original results.
-
-[Evaluation guide and chart commands](evals/coffee-chat/README.md) · [Baseline evidence and timings](evals/coffee-chat/results/000-baseline.json) · [Attempt history](evals/coffee-chat/results/)
-
-## Run Coffee Chat
-
-The [landing page](https://coffee-chat-zeta.vercel.app/) offers the Codex installation prompt. A guest starts by copying the prompt on the invitation page into Codex. For writing and link management, an operator provisions an author with an approved display name and sends the two keys privately. The writer key configures the author's local MCP connection. The separate viewer key opens My Page.
-
-See [deployment and author setup](docs/run-coffee-chat.md) for the Worker, D1 and Codex commands.
+[Evaluation guide and commands](evals/coffee-chat/README.md) · [Baseline evidence](evals/coffee-chat/results/000-baseline.json) · [Attempt history](evals/coffee-chat/results/)

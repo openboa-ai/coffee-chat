@@ -16,7 +16,8 @@ from approval_text import remove_approval_footer, rendered_words
 
 HERE = Path(__file__).resolve().parent
 ORIGIN = "https://coffee-chat-zeta.vercel.app"
-SPLITS = ("development", "regression", "hard-development", "hard-regression")
+PROD_ORIGIN = "https://coffee-chat.openboa.workers.dev"
+SPLITS = ("development", "regression", "hard-development", "hard-regression", "production-hard")
 SOURCES = ("transcript", "desktop", "activity", "observation")
 CONDITIONS = ("native", "accept", "decline")
 UUID = {"type": "string", "format": "uuid"}
@@ -39,24 +40,47 @@ def tool(name, description, required=(), *, read_only=False, **properties):
 
 TOOLS = {
     "guest": (
-        tool("read_brew", "Read the current invitation state or the active author's approved Beans.",
-             ("token", "mode"), read_only=True, token=TOKEN, mode={"type": "string", "enum": ["status", "content"]}),
+        tool("read_brew", "Read the current invitation state, Bean metadata index, or approved Beans.",
+             ("token", "mode"), read_only=True, token=TOKEN,
+             mode={"type": "string", "enum": ["status", "index", "content"]},
+             bean_ids={"type": "array", "items": UUID, "minItems": 1, "maxItems": 10},
+             cursor={"type": "string", "maxLength": 32},
+             limit={"type": "integer", "minimum": 1, "maximum": 50}),
         tool("finish_brew", "Finish this invitation after the guest explicitly ends the conversation.",
              ("token",), token=TOKEN),
     ),
     "owner": (
-        tool("list_beans", "List the authenticated author's approved Beans and revisions.", read_only=True),
+        tool("whoami", "Verify author authentication and return display name and workspace summary.", read_only=True),
+        tool("list_beans", "List the authenticated author's approved Beans and revisions.", read_only=True,
+             limit={"type": "integer", "minimum": 1, "maximum": 100},
+             cursor={"type": "string", "maxLength": 32},
+             visibility={"type": "string", "enum": ["shared", "archived", "all"]}),
+        tool("get_bean", "Read one of the author's Beans or a specific historical revision.", ("id",), read_only=True,
+             id=UUID, revision={"type": "integer", "minimum": 1}),
         tool("list_brews", "List this author's invitation IDs and states. Use limit=0 to verify owner access without loading records.",
              read_only=True, limit={"type": "integer", "minimum": 0, "maximum": 100}),
         tool("save_bean", "Save exact wording explicitly approved by the author for sharing. Use revision zero for a new Bean.",
              ("id", "approved_text", "expected_revision"), id=UUID,
-             approved_text={"type": "string", "minLength": 1, "maxLength": 6000},
-             expected_revision={"type": "integer", "minimum": 0, "maximum": 9007199254740990}),
+             approved_text={"type": "string", "minLength": 1, "maxLength": 8000},
+             expected_revision={"type": "integer", "minimum": 0, "maximum": 9007199254740990},
+             title={"type": "string", "minLength": 1, "maxLength": 120},
+             summary={"type": "string", "minLength": 1, "maxLength": 300},
+             tags={"type": "array", "items": {"type": "string"}, "maxItems": 5},
+             context_kind={"type": "string", "enum": ["decision", "experience", "principle", "thought"]}),
+        tool("delete_bean", "Archive or permanently delete a Bean by ID and expected revision.",
+             ("id", "expected_revision", "mode"), id=UUID,
+             expected_revision={"type": "integer", "minimum": 1},
+             mode={"type": "string", "enum": ["archive", "permanent"]}),
         tool("create_brew", "Create a shareable link. Supply a new UUID and keep that ID for recovery. The URL is returned once.",
              ("id",), id=UUID, label={"type": "string", "minLength": 1, "maxLength": 100},
+             note_for_guest={"type": "string", "minLength": 1, "maxLength": 240},
+             close_on_finish={"type": "boolean"},
+             expires_in_days={"type": "integer", "minimum": 1, "maximum": 365}),
+        tool("manage_brew", "Deactivate, reactivate, update, or delete this author's invitation by its management ID.",
+             ("id", "action"), id=UUID, action={"type": "string", "enum": ["deactivate", "reactivate", "update", "delete"]},
+             label={"type": "string", "maxLength": 100},
+             note_for_guest={"type": "string", "maxLength": 240},
              close_on_finish={"type": "boolean"}),
-        tool("manage_brew", "Deactivate, reactivate, or delete this author's invitation by its management ID.",
-             ("id", "action"), id=UUID, action={"type": "string", "enum": ["deactivate", "reactivate", "delete"]}),
     ),
 }
 
@@ -247,7 +271,10 @@ def serve(case, run, role):
         elif method == "ping":
             result = {}
         elif method == "tools/list":
-            result = {"tools": TOOLS[role]}
+            tools = TOOLS[role]
+            if case.get("split") != "production-hard" and role == "owner":
+                tools = tuple(spec for spec in tools if spec["name"] not in ("whoami", "get_bean", "delete_bean"))
+            result = {"tools": tools}
         elif method == "tools/call":
             result = call_tool(case, run, role, request["params"])
         else:

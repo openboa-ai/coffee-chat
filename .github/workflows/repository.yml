@@ -93,9 +93,62 @@ jobs:
           gitleaks git "${options[@]}" --log-opts="--full-history HEAD" candidate
           gitleaks dir "${options[@]}" candidate
 
+  worker:
+    name: Worker check and tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
+        with:
+          node-version: "22"
+      - name: Install worker dependencies
+        run: npm --prefix worker ci
+      - name: Typecheck worker
+        run: npm --prefix worker run check
+      - name: Run Miniflare D1, OAuth, and MCP tests
+        run: npm --prefix worker test
+
+  web:
+    name: Web check and build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
+        with:
+          node-version: "22"
+      - name: Install web dependencies
+        run: npm --prefix web ci
+      - name: Typecheck web
+        run: npm --prefix web run check
+      - name: Run web unit tests
+        run: npm --prefix web run test:unit
+      - name: Build production web bundle
+        run: npm --prefix web run build
+
+  evals:
+    name: Skills and eval integrity
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Validate eval fixtures and deterministic MCP checks
+        run: |
+          python3 evals/coffee-chat/replay.py validate
+          python3 evals/coffee-chat/hard_negatives.py --validate
+          python3 evals/coffee-chat/hard_negatives.py --mcp
+          python3 -m unittest evals/coffee-chat/test_eval_harness.py -v
+
   required:
     name: Required CI
-    needs: [naming, hygiene]
+    needs: [naming, hygiene, worker, web, evals]
     if: ${{ always() }}
     runs-on: ubuntu-24.04
     timeout-minutes: 2
@@ -104,7 +157,10 @@ jobs:
         env:
           NAMING: ${{ needs.naming.result }}
           HYGIENE: ${{ needs.hygiene.result }}
+          WORKER: ${{ needs.worker.result }}
+          WEB: ${{ needs.web.result }}
+          EVALS: ${{ needs.evals.result }}
         shell: bash
         run: |
-          printf 'Contribution names=%s, Repository hygiene=%s\n' "$NAMING" "$HYGIENE"
-          [[ "$NAMING" == success && "$HYGIENE" == success ]]
+          printf 'Contribution names=%s, Repository hygiene=%s, Worker=%s, Web=%s, Evals=%s\n' "$NAMING" "$HYGIENE" "$WORKER" "$WEB" "$EVALS"
+          [[ "$NAMING" == success && "$HYGIENE" == success && "$WORKER" == success && "$WEB" == success && "$EVALS" == success ]]

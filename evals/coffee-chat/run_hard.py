@@ -62,10 +62,10 @@ def approved_draft(transcript, case_id, turn):
     raise ValueError(f"{case_id} T{turn}: no identifiable prior titled draft")
 
 
-def cli_command(run, skill):
+def cli_command(run, skill, model=MODEL, effort=EFFORT):
     config = tomllib.loads((run / "project/.codex/config.toml").read_text(encoding="utf-8"))
     command = ["codex", "exec", "--ignore-user-config", "--skip-git-repo-check", "-s", "read-only",
-               "-C", str(run), "-m", MODEL, "-c", f'model_reasoning_effort="{EFFORT}"',
+               "-C", str(run), "-m", model, "-c", f'model_reasoning_effort="{effort}"',
                "-c", 'web_search="disabled"', "-c", "developer_instructions=" + json.dumps(skill)]
     for name, settings in config["mcp_servers"].items():
         # Paths and server names come only from replay.prepare. Approvals are scoped to these local mocks.
@@ -90,9 +90,9 @@ def timeout_phase(error):
     return last
 
 
-def run_case(case, skills, skill_text, path):
+def run_case(case, skills, skill_text, path, *, model=MODEL, judge_model=JUDGE_MODEL, effort=EFFORT):
     run = prepare(case, skills, None, quiet=True)
-    command = cli_command(run, skill_text)
+    command = cli_command(run, skill_text, model=model, effort=effort)
     record = {"case": case["id"], "fixture_sha256": case_digest(case), "status": "running",
               "turn_usage": [], "transcript": []}
     write_attempt(path, record, first=True)
@@ -137,7 +137,7 @@ def run_case(case, skills, skill_text, path):
         record["evidence"] = replay_evidence(case, {"turns": record.pop("transcript")}, run)
         record["status"] = "unjudged"
         write_attempt(path, record)
-        judge_case(case, record, path)
+        judge_case(case, record, path, judge_model=judge_model, effort=effort)
     except (KeyError, OSError, ValueError, subprocess.SubprocessError) as error:
         record["error"] = str(error)
         if record["status"] == "running":
@@ -148,8 +148,8 @@ def run_case(case, skills, skill_text, path):
         shutil.rmtree(run)
 
 
-def judge_case(case, record, path):
-    record["judge"] = judge(case, record["evidence"], JUDGE_MODEL, EFFORT, None, ("transcript", "activity"))
+def judge_case(case, record, path, *, judge_model=JUDGE_MODEL, effort=EFFORT):
+    record["judge"] = judge(case, record["evidence"], judge_model, effort, None, ("transcript", "activity"))
     record.pop("error", None)
     record["status"] = "complete"
     write_attempt(path, record)
@@ -162,23 +162,28 @@ def main():
     parser.add_argument("--only", nargs="+")
     parser.add_argument("--jobs", type=int, default=5)
     parser.add_argument("--skills", type=Path, default=HERE.parents[1] / "plugins/coffee-chat/skills")
+    parser.add_argument("--model", default=MODEL)
+    parser.add_argument("--judge-model", default=JUDGE_MODEL)
+    parser.add_argument("--effort", default=EFFORT)
+    parser.add_argument("--results-dir", type=Path, default=HARD_RESULTS)
     recovery = parser.add_mutually_exclusive_group()
     recovery.add_argument("--rejudge", action="store_true", help="Judge existing unjudged outputs without new candidate calls")
     recovery.add_argument("--retry-incomplete", action="store_true", help="Archive incomplete runs and retry in fresh chats")
     args = parser.parse_args()
     if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9-]*", args.name) or args.jobs < 1:
         parser.error("Use a simple attempt name and positive --jobs")
-    case_map = {name: case for name, case in load_cases(None).items() if case["split"].startswith("hard-")}
+    case_map = {name: case for name, case in load_cases(None).items()
+                if case["split"].startswith("hard-") or case["split"] == "production-hard"}
     selected = list(dict.fromkeys(args.only)) if args.only else list(case_map)
     if unknown := set(selected) - case_map.keys():
         parser.error(f"Unknown hard cases: {', '.join(sorted(unknown))}")
     if not args.only and args.name != "000-baseline":
         selected = [key for key in selected if case_map[key]["split"] == "hard-development"]
-    target = HARD_RESULTS / args.name
+    target = args.results_dir / args.name
     target.mkdir(parents=True, exist_ok=True)
     settings = target / "settings.json"
     skill_bytes = {name: (args.skills / name / "SKILL.md").read_bytes() for name in ("brew", "roast")}
-    config = {"candidate": MODEL, "judge": JUDGE_MODEL, "effort": EFFORT, "mode": "text mock MCP",
+    config = {"candidate": args.model, "judge": args.judge_model, "effort": args.effort, "mode": "text mock MCP",
               "parallel_cases": args.jobs, "codex_version": subprocess.check_output(["codex", "--version"], text=True).strip(),
               "fixture_sha256": {key: case_digest(value) for key, value in case_map.items()},
               "skill_sha256": {name: hashlib.sha256(content).hexdigest() for name, content in skill_bytes.items()}}
@@ -194,7 +199,7 @@ def main():
             path = target / f"{name}.json"
             if args.rejudge:
                 if path.exists() and (record := read_json(path))["status"] == "unjudged":
-                    jobs.append(pool.submit(judge_case, case, record, path))
+                    jobs.append(pool.submit(judge_case, case, record, path, judge_model=args.judge_model, effort=args.effort))
                 continue
             if path.exists():
                 if not args.retry_incomplete or read_json(path)["status"] != "incomplete":
@@ -203,7 +208,10 @@ def main():
                 history.mkdir(exist_ok=True)
                 stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
                 path.rename(history / f"{path.stem}-{stamp}.json")
-            jobs.append(pool.submit(run_case, case, args.skills, skill_bytes[case["skill"]].decode(), path))
+            jobs.append(pool.submit(
+                run_case, case, args.skills, skill_bytes[case["skill"]].decode(), path,
+                model=args.model, judge_model=args.judge_model, effort=args.effort,
+            ))
         for job in as_completed(jobs):
             job.result()
     states = {name: read_json(target / f"{name}.json")["status"] if (target / f"{name}.json").exists() else "missing"
