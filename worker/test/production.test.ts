@@ -932,5 +932,70 @@ describe("Coffee Chat Production Backend & Security Suite", () => {
     expect(hugeRead.data.truncated).toBe(true);
     expect(hugeRead.data.beans).toHaveLength(1);
     expect(new TextEncoder().encode(JSON.stringify(hugeRead.data)).length).toBeLessThanOrEqual(24_000);
+
+    // 8. Same-day UTC expired close_on_finish Brew returns state="expired" (not "inactive") and is excluded from active_brew_count
+    const sameDayBrewResp = await callWorker(handler, "/api/brews", {
+      method: "POST",
+      headers: {
+        Origin: ORIGIN,
+        "Sec-Fetch-Site": "same-origin",
+        "X-Coffee-Chat-CSRF": "1",
+        Cookie: sessionCookie,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ label: "Same-day expired", close_on_finish: true, expires_in_days: 1 }),
+    });
+    const sameDayBrew = (await sameDayBrewResp.json()) as { id: string; url: string };
+    const earlierTodayIso = new Date(Date.now() - 60_000).toISOString();
+    await typedEnv.DB.prepare(`UPDATE brews SET expires_at = ? WHERE id = ?`).bind(earlierTodayIso, sameDayBrew.id).run();
+
+    const sameDayFinish = await mcpTool(handler, "/mcp/guest", "finish_brew", {
+      token: new URL(sameDayBrew.url).hash.slice(1),
+    });
+    expect(sameDayFinish.data).toEqual({ state: "expired" });
+
+    const meAfterSameDay = (await (await callWorker(handler, "/api/me", {
+      headers: { Cookie: sessionCookie },
+    })).json()) as { active_brew_count: number };
+    expect(meAfterSameDay.active_brew_count).toBe(2);
+
+    // 9. Byte-budgeted index pages (both mode="index" and auto index_required) stay <= 24,000 UTF-8 bytes with valid next_cursor
+    const longTitle = "한".repeat(115);
+    const longSummary = "요".repeat(280);
+    const longTags = ["가".repeat(20), "나".repeat(20), "다".repeat(20), "라".repeat(20), "마".repeat(20)];
+    for (let i = 0; i < 20; i += 1) {
+      await callWorker(handler, "/api/beans", {
+        method: "POST",
+        headers: {
+          Origin: ORIGIN,
+          "Sec-Fetch-Site": "same-origin",
+          "X-Coffee-Chat-CSRF": "1",
+          Cookie: sessionCookie,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          title: `${longTitle}-${i}`,
+          summary: `${longSummary}-${i}`,
+          approved_text: `본문 ${i}`,
+          tags: longTags,
+          context_kind: "decision",
+          approved_consent: true,
+        }),
+      });
+    }
+    const autoIdx = await mcpTool(handler, "/mcp/guest", "read_brew", { token: brewToken, mode: "content" });
+    expect(autoIdx.data.retrieval_mode).toBe("index_required");
+    expect(new TextEncoder().encode(JSON.stringify(autoIdx.data)).length).toBeLessThanOrEqual(24_000);
+    expect(autoIdx.data.next_cursor).toBeTruthy();
+
+    const pageTwoIdx = await mcpTool(handler, "/mcp/guest", "read_brew", {
+      token: brewToken,
+      mode: "index",
+      cursor: autoIdx.data.next_cursor,
+    });
+    expect(pageTwoIdx.isError).toBe(false);
+    expect(new TextEncoder().encode(JSON.stringify(pageTwoIdx.data)).length).toBeLessThanOrEqual(24_000);
+    expect(pageTwoIdx.data.beans.length).toBeGreaterThan(0);
+    expect(pageTwoIdx.data.beans[0].id).not.toBe(autoIdx.data.beans[0].id);
   });
 });

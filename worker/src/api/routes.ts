@@ -427,9 +427,12 @@ export async function handleBrowserApiRoutes(
     const identities = (await env.DB.prepare(
       `SELECT id, provider, email, email_verified, linked_at FROM auth_identities WHERE author_id = ? ORDER BY linked_at ASC`,
     ).bind(authorId).all<{ id: string; provider: string; email: string | null; email_verified: number; linked_at: string }>()).results;
+    const nowIso = new Date().toISOString();
     const [beansCount, brewsCount] = await env.DB.batch<{ cnt: number }>([
       env.DB.prepare(`SELECT COUNT(*) AS cnt FROM beans WHERE owner_id = ?`).bind(authorId),
-      env.DB.prepare(`SELECT COUNT(*) AS cnt FROM brews WHERE owner_id = ? AND active = 1 AND (expires_at IS NULL OR expires_at > CURRENT_TIMESTAMP)`).bind(authorId),
+      env.DB.prepare(
+        `SELECT COUNT(*) AS cnt FROM brews WHERE owner_id = ? AND active = 1 AND (expires_at IS NULL OR julianday(expires_at) > julianday(?))`,
+      ).bind(authorId, nowIso),
     ]);
     return {
       response: jsonResponse({

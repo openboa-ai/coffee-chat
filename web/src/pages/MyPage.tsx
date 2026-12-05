@@ -37,6 +37,7 @@ export function MyPage() {
   const [selectedBeanId, setSelectedBeanId] = useState<string | null>(null);
 
   const [editorMode, setEditorMode] = useState<"closed" | "create" | "edit">("closed");
+  const [editingBean, setEditingBean] = useState<BeanItem | null>(null);
   const [editorSaving, setEditorSaving] = useState(false);
   const [editorError, setEditorError] = useState<string | null>(null);
   const [historyOpen, setHistoryOpen] = useState(false);
@@ -109,9 +110,17 @@ export function MyPage() {
     [activePool, selectedBeanId],
   );
 
+  const constellationVisible =
+    viewMode === "constellation"
+    && visTab === "shared"
+    && sharedBeans.length > 0
+    && !query.trim()
+    && !selectedTag
+    && selectedKind === "all";
+
   // Lazy-mount the signature 3D Bean Jar -> Particle Constellation scene
   useEffect(() => {
-    if (viewMode !== "constellation" || visTab !== "shared" || sharedBeans.length === 0) return;
+    if (!constellationVisible) return;
     const host = stageHostRef.current;
     const jar = jarImgRef.current;
     const target = sceneTargetRef.current;
@@ -153,7 +162,7 @@ export function MyPage() {
       sceneRef.current = null;
       host.replaceChildren();
     };
-  }, [viewMode, visTab, sharedBeans.length]);
+  }, [constellationVisible, sharedBeans.length]);
 
   useEffect(() => {
     if (!sceneRef.current) return;
@@ -179,11 +188,11 @@ export function MyPage() {
     setEditorSaving(true);
     setEditorError(null);
     try {
-      if (editorMode === "edit" && selectedBean) {
-        const res = await api.updateBean(selectedBean.id, {
+      if (editorMode === "edit" && editingBean) {
+        const res = await api.updateBean(editingBean.id, {
           ...payload,
-          visibility: selectedBean.visibility,
-          expected_revision: selectedBean.revision,
+          visibility: editingBean.visibility,
+          expected_revision: editingBean.revision,
           approved_consent: true,
         });
         showToast(ko ? `Bean v${res.revision}을 승인·저장했어요.` : `Approved and saved Bean v${res.revision}.`);
@@ -195,6 +204,7 @@ export function MyPage() {
         setSelectedBeanId(res.bean.id);
       }
       setEditorMode("closed");
+      setEditingBean(null);
       await loadWorkspace();
     } catch (err) {
       if (err instanceof ApiError && err.status === 409) {
@@ -290,6 +300,7 @@ export function MyPage() {
                   onClick={() => {
                     setHistoryOpen(false);
                     setEditorError(null);
+                    setEditingBean(null);
                     setEditorMode("create");
                   }}
                 >
@@ -303,10 +314,14 @@ export function MyPage() {
               <div className="cc-stack-md">
                 {editorMode !== "closed" && (
                   <BeanEditor
-                    existing={editorMode === "edit" ? selectedBean : null}
+                    key={editorMode === "edit" ? `edit:${editingBean?.id ?? ""}:${editingBean?.revision ?? 0}` : "create"}
+                    existing={editorMode === "edit" ? editingBean : null}
                     saving={editorSaving}
                     error={editorError}
-                    onCancel={() => setEditorMode("closed")}
+                    onCancel={() => {
+                      setEditorMode("closed");
+                      setEditingBean(null);
+                    }}
                     onApproveSave={handleApproveSave}
                   />
                 )}
@@ -395,7 +410,7 @@ export function MyPage() {
                 </div>
 
                 {/* 3D Constellation Stage (when in Constellation mode on Shared tab) */}
-                {viewMode === "constellation" && visTab === "shared" && sharedBeans.length > 0 && !query && !selectedTag && selectedKind === "all" && (
+                {constellationVisible && (
                   <section className="cc-scene-shell" aria-label={ko ? "Bean 3D 별자리 탐색" : "3D Bean Constellation"}>
                     <div ref={stageHostRef} className="cc-scene-canvas-host" aria-hidden="true" />
                     <div className="cc-scene-overlay">
@@ -478,6 +493,7 @@ export function MyPage() {
                           onClick={() => {
                             setHistoryOpen(false);
                             setEditorError(null);
+                            setEditingBean(selectedBean);
                             setEditorMode("edit");
                           }}
                         >
@@ -489,6 +505,7 @@ export function MyPage() {
                           shape="pill"
                           onClick={() => {
                             setEditorMode("closed");
+                            setEditingBean(null);
                             setHistoryOpen(prev => !prev);
                           }}
                         >

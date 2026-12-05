@@ -246,12 +246,13 @@ export async function getAuthorById(db: D1Database, authorId: string): Promise<A
 export async function whoami(db: D1Database, authorId: string, webOrigin: string) {
   const author = await getAuthorById(db, authorId);
   if (!author) return { error: "author_not_found" };
+  const nowIso = new Date().toISOString();
   const [counts, brewCount] = await db.batch<{ cnt: number }>([
     db.prepare(`SELECT COUNT(*) AS cnt FROM beans WHERE owner_id = ?`).bind(authorId),
     db.prepare(
       `SELECT COUNT(*) AS cnt FROM brews
-       WHERE owner_id = ? AND active = 1 AND (expires_at IS NULL OR expires_at > CURRENT_TIMESTAMP)`,
-    ).bind(authorId),
+       WHERE owner_id = ? AND active = 1 AND (expires_at IS NULL OR julianday(expires_at) > julianday(?))`,
+    ).bind(authorId, nowIso),
   ]);
   const sharedCount = await db.prepare(
     `SELECT COUNT(*) AS cnt FROM beans WHERE owner_id = ? AND visibility = 'shared'`,
@@ -762,6 +763,37 @@ export async function readBrew(
     total_beans: totalBeans,
   };
 
+  const packIndexPage = <T extends Record<string, unknown>>(
+    rows: BeanRow[],
+    offset: number,
+    hasMoreBeyondRows: boolean,
+    extraEnvelope: T,
+  ) => {
+    const entries: BeanIndexEntry[] = [];
+    for (const row of rows) {
+      const candidate = serializeIndexEntry(row, false);
+      const nextCount = entries.length + 1;
+      const nextCursor = (nextCount < rows.length || hasMoreBeyondRows) ? String(offset + nextCount) : null;
+      const probe = {
+        ...baseMeta,
+        ...extraEnvelope,
+        next_cursor: nextCursor,
+        beans: [...entries, candidate],
+      };
+      if (encoder.encode(JSON.stringify(probe)).length > LIMITS.CONTENT_BATCH_MAX_BYTES && entries.length > 0) {
+        break;
+      }
+      entries.push(candidate);
+    }
+    const moreRemaining = entries.length < rows.length || hasMoreBeyondRows;
+    return {
+      ...baseMeta,
+      ...extraEnvelope,
+      next_cursor: moreRemaining ? String(offset + entries.length) : null,
+      beans: entries,
+    };
+  };
+
   if (mode === "index") {
     const limit = Math.min(Math.max(options.limit ?? LIMITS.INDEX_PAGE_MAX, 1), LIMITS.INDEX_PAGE_MAX);
     const offset = Math.max(Number.parseInt(options.cursor ?? "0", 10) || 0, 0);
@@ -772,11 +804,7 @@ export async function readBrew(
     ).bind(link.owner_id, limit + 1, offset).all<BeanRow>()).results;
     const hasMore = rows.length > limit;
     const slice = hasMore ? rows.slice(0, limit) : rows;
-    return {
-      ...baseMeta,
-      next_cursor: hasMore ? String(offset + limit) : null,
-      beans: slice.map(row => serializeIndexEntry(row, false)),
-    };
+    return packIndexPage(slice, offset, hasMore, {});
   }
 
   // mode === "content" with targeted bean_ids
@@ -889,24 +917,22 @@ export async function readBrew(
   const hasMore = indexRows.length > LIMITS.INDEX_PAGE_MAX;
   const slice = hasMore ? indexRows.slice(0, LIMITS.INDEX_PAGE_MAX) : indexRows;
 
-  return {
-    ...baseMeta,
+  return packIndexPage(slice, 0, hasMore, {
     retrieval_mode: "index_required" as const,
-    next_cursor: hasMore ? String(LIMITS.INDEX_PAGE_MAX) : null,
-    beans: slice.map(row => serializeIndexEntry(row, false)),
     next_action: "Select relevant bean IDs from this index and call read_brew with mode='content' and bean_ids=[...].",
-  };
+  });
 }
 
 export async function finishBrew(db: D1Database, token: string) {
   if (!GUEST_TOKEN_PATTERN.test(token)) return { state: "unavailable" as const };
   const hash = await sha256Hex(token);
+  const nowIso = new Date().toISOString();
   const row = await db.prepare(
     `UPDATE brews SET active = 0, updated_at = CURRENT_TIMESTAMP
      WHERE token_digest = ? AND active = 1 AND close_on_finish = 1
-       AND (expires_at IS NULL OR expires_at > CURRENT_TIMESTAMP)
+       AND (expires_at IS NULL OR julianday(expires_at) > julianday(?))
      RETURNING active`,
-  ).bind(hash).first();
+  ).bind(hash, nowIso).first();
   if (row) return { state: "inactive" as const };
   return readBrew(db, token, "status");
 }
