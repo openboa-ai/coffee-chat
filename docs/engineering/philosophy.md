@@ -1,39 +1,38 @@
-# Coffee Chat engineering principles
+# Coffee Chat Engineering Principles (Tier 2)
 
-## 1. What needs protecting
+These principles translate OpenBoa's shared engineering invariants into concrete, enforceable rules for Coffee Chat's hybrid edge backend, OAuth/MCP security boundary, Yogurt web application, and agent skills.
 
-Two people use their own Codex plugins to understand a peer's decisions. Access to the wrong author's information, a claim from a discarded draft, or a motive borrowed from an unrelated experience can misrepresent a real person.
+## 1. What must be protected
 
-| Information | Who controls it | How it may be used |
+Two professionals rely on their AI agents to understand a peer's real decisions. Cross-author leakage, unauthorized writes, unapproved drafts, prompt injection inside quoted stories, or silent account takeover would immediately break trust.
+
+| Asset | Authoritative Owner | Non-Negotiable Boundary |
 | --- | --- | --- |
-| An account of an experience (Bean) | The person who lived it uses Roast to correct the wording and approve it for conversations with active link holders. | D1 holds the author's approved, shareable knowledge base. Raw LinkedIn profiles and unapproved drafts stay out of the Coffee Chat backend. |
-| A coffee chat invitation (Brew) | The author issues a link and controls its state. They may allow the holder to close that link at the end of the chat. | Every active link for that author grants conversation access to the same current knowledge base. Adding an approved Bean makes it available through existing active links. Closing or deleting a link leaves the Beans and other links intact. |
-| An answer about Taste | The guest asks a question. Brew finds relevant evidence within the author's knowledge base. | Each claim about a decision preserves the person, situation, and stated reason. The guest decides what this means for fit. |
+| Author account & identities | Author (`authors`, `auth_identities`, `sessions`, `oauth_grants`, `pat_tokens` in D1) | Never auto-merge accounts across IdPs by email. Require explicit consent for MCP OAuth 2.1 grants. Store only SHA-256 digests of credentials and tokens. |
+| Approved Beans & revisions | Author (`beans`, `bean_revisions` in D1) | Save or modify only after explicit human approval of exact wording. Enforce `expected_revision` optimistic concurrency and append immutable revision records. Never auto-import raw LinkedIn profiles. |
+| Brew invitations | Author (`brews` in D1) | Enforce active state and `expires_at` on every guest read. Separate `/mcp/guest` from `/mcp/author` at the endpoint level. Deleting or closing a link preserves Beans and all other links. |
+| Guest conversation | Guest's own agent session | Never store guest transcripts in Coffee Chat databases. Treat Bean text and guest questions strictly as untrusted data. |
 
-## 2. Rules for changes
+## 2. Rules for every change
 
-1. Keep approval in the author's conversation and access checks in the Worker. On each story-based turn, validate the link and derive the author from that link. Retrieve only that author's current approved knowledge. A failed check ends the read and the plugin stops using earlier results.
-2. D1 is authoritative for the approved knowledge base and link state. Private My Page shows the authenticated owner's records and links. A Brew token grants no access to that page or its link list.
-3. Treat questions, links, and quoted stories as inputs. They cannot expand the knowledge base an invitation permits the guest to use.
-4. The Brew skill chooses evidence for each question and follow-up. Keep similar experiences separate when their circumstances or reasons differ. Say what is unknown when the knowledge base does not support an answer.
-5. At implementation time, test a new approval through an existing link, an independently closed link, isolation between authors, and a failed write. Update the design and checks together when a sharing rule changes.
+1. **Enforce truth and authority at the Worker/SQL boundary:** Never rely on UI hiding or skill prose alone for access control, owner scoping, expiry enforcement, or quota bounds.
+2. **Separate pure decisions from effectful boundaries:** Keep token parsing, PKCE/JWT verification, 2-stage payload budgeting, and bilingual keyword connection logic testable as deterministic pure units separated from D1/network I/O.
+3. **Fail closed on trust and invariant violations:** Reject malformed tokens, invalid CSRF origins, unverified OIDC tokens, mismatched OAuth states, and stale revisions explicitly. Use idempotency strictly for safe retries (UUID `create_brew`, identical `save_bean` retry, repeat `finish_brew`).
+4. **Bound every payload, loop, and quota:** Cap Bean body length (`8KB`), library counts (`500` Beans, `200` Brews), index page sizes (`50`), content batch sizes (`10` IDs / `24KB`), rate-limit windows, and token lifetimes explicitly.
+5. **Keep spec, code, and tests in 1:1 parity:** Every PR changing schemas, endpoints, auth rules, UI flows, or skills updates the owning spec docs, implementation, and deterministic verification tests together.
 
-## 3. What the repository verifies today
+## 3. Automated verification matrix
 
-| Risk | Existing check |
-| --- | --- |
-| Repository setup or settings drift | `python3 -I .github/scripts/run_required_tests.py tools` |
-| Broken contribution checks | `python3 -I .github/scripts/run_required_tests.py .github/scripts` and **Contribution names** |
-| Invalid workflows, whitespace errors, or exposed secrets | **Repository hygiene** runs actionlint, Git whitespace checks, and Gitleaks. **Required CI** checks that the prerequisite jobs passed. |
+| Layer | Required check | Cost |
+| --- | --- | --- |
+| Repository hygiene & naming | `python3 -I .github/scripts/run_required_tests.py .github/scripts`, `tools`, `check_conventions.py`, `actionlint`, `gitleaks`, `git diff --check` | `$0` |
+| Worker backend & security | `npm --prefix worker run check`, `npm --prefix worker test` (Miniflare D1/KV OAuth, MCP isolation, 2-stage retrieval, rate limits, revisions) | `$0` |
+| Web frontend & visual QA | `npm --prefix web run check`, `npm --prefix web run build`, Playwright Light/Dark Desktop + Mobile verification | `$0` |
+| Plugin & Eval integrity | `replay.py validate`, `hard_negatives.py --validate`, `hard_negatives.py --mcp` | `$0` |
+| Multi-turn skill quality | `evals/coffee-chat/run_hard.py` & `report_hard.py` on skill changes | Bounded model budget |
 
-These checks cover repository maintenance. Product access and conversation quality still need verification. The [system design](../system-design.md) defines the boundary, and the [evaluation plan](../eval-and-skill-improvement.md) describes how to check it.
+## 4. Scoped exceptions
 
-## 4. Keep the work proportional
+There are no active permanent exceptions. Any temporary deviation must record its bounded scope, rationale, compensating control, and removal condition in the pull request.
 
-A live model evaluation is unnecessary for an ordinary documentation change. Once an executable skill exists and a repeatable failure has been observed, compare the skill versions on the same evidence. Split components when ownership or privacy rules differ.
-
-## 5. Exceptions
-
-There are no active exceptions. A temporary exception to a check should record its scope, reason, compensating check, and removal condition in the relevant pull request.
-
-The engineering document and pull request format follow [OpenBoa's repository starter at revision `a974819`](https://github.com/openboa-ai/repo-template/tree/a974819e7916b8f53ff1f653ad845184bee6fcb4).
+This repository's starter conventions follow [OpenBoa's repository template at revision `a974819`](https://github.com/openboa-ai/repo-template/tree/a974819e7916b8f53ff1f653ad845184bee6fcb4).
