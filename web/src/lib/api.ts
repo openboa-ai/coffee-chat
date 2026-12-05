@@ -162,8 +162,22 @@ export const api = {
   logout: () => requestJson<{ ok: boolean }>("/api/auth/logout", { method: "POST" }),
   logoutAll: () => requestJson<{ ok: boolean }>("/api/auth/logout-all", { method: "POST" }),
 
-  listBeans: (visibility: "all" | "shared" | "archived" = "all") =>
-    requestJson<{ beans: BeanItem[]; next_cursor: string | null }>(`/api/beans?visibility=${visibility}`),
+  listBeans: (visibility: "all" | "shared" | "archived" = "all", cursor?: string | null) => {
+    const params = new URLSearchParams({ visibility, limit: "100" });
+    if (cursor) params.set("cursor", cursor);
+    return requestJson<{ beans: BeanItem[]; next_cursor: string | null }>(`/api/beans?${params.toString()}`);
+  },
+  listAllBeans: async (visibility: "all" | "shared" | "archived" = "all") => {
+    const all: BeanItem[] = [];
+    let cursor: string | null = null;
+    for (let page = 0; page < 10; page += 1) {
+      const res = await api.listBeans(visibility, cursor);
+      all.push(...res.beans);
+      if (!res.next_cursor) break;
+      cursor = res.next_cursor;
+    }
+    return { beans: all, next_cursor: null as string | null };
+  },
   createBean: (payload: {
     id?: string;
     title: string;
@@ -205,7 +219,22 @@ export const api = {
       body: JSON.stringify({ target_revision: targetRevision, expected_revision: expectedRevision, approved_consent: true }),
     }),
 
-  listBrews: () => requestJson<{ brews: BrewItem[]; next_cursor: string | null }>("/api/brews"),
+  listBrews: (cursor?: string | null) => {
+    const params = new URLSearchParams({ limit: "100" });
+    if (cursor) params.set("cursor", cursor);
+    return requestJson<{ brews: BrewItem[]; next_cursor: string | null }>(`/api/brews?${params.toString()}`);
+  },
+  listAllBrews: async () => {
+    const all: BrewItem[] = [];
+    let cursor: string | null = null;
+    for (let page = 0; page < 10; page += 1) {
+      const res = await api.listBrews(cursor);
+      all.push(...res.brews);
+      if (!res.next_cursor) break;
+      cursor = res.next_cursor;
+    }
+    return { brews: all, next_cursor: null as string | null };
+  },
   createBrew: (payload: {
     id?: string;
     label?: string | null;

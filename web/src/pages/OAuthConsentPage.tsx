@@ -17,7 +17,10 @@ export function OAuthConsentPage() {
   const state = params.get("state") ?? undefined;
   const scope = params.get("scope") ?? "beans:read beans:write brews:manage";
   const resource = params.get("resource") ?? undefined;
-  const scopes = scope.split(/\s+/).filter(Boolean);
+  const allowedScopes = new Set(["beans:read", "beans:write", "brews:manage"]);
+  const rawScopes = scope.split(/\s+/).filter(Boolean);
+  const invalidScopes = rawScopes.filter(s => !allowedScopes.has(s));
+  const scopes = rawScopes;
 
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -79,6 +82,13 @@ export function OAuthConsentPage() {
               : "This AI agent is requesting access to your Coffee Chat author MCP endpoint (/mcp/author). You can revoke it anytime in Settings."}
           </p>
 
+          {invalidScopes.length > 0 && (
+            <Notice tone="danger" title={ko ? "지원하지 않는 권한 요청" : "Unsupported scope requested"}>
+              {ko
+                ? `알 수 없는 권한(${invalidScopes.join(", ")})이 포함되어 있어 승인할 수 없습니다.`
+                : `This request includes unsupported scope(s): ${invalidScopes.join(", ")}.`}
+            </Notice>
+          )}
           {error && <Notice tone="danger" title={ko ? "승인 오류" : "Authorization error"}>{error}</Notice>}
 
           <ul className="cc-bean-list">
@@ -99,6 +109,7 @@ export function OAuthConsentPage() {
               emphasis="filled"
               shape="pill"
               size="touch"
+              disabled={invalidScopes.length > 0 || scopes.length === 0}
               pending={submitting}
               onClick={() => decide(true)}
             >

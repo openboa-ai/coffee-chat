@@ -436,7 +436,15 @@ export async function saveBean(
        FROM beans WHERE owner_id = ? AND id = ?`,
     ).bind(ownerId, input.id).first<BeanRow>();
 
-    if (current?.revision === 1 && current.approved_text === input.approved_text) {
+    if (
+      current?.revision === 1
+      && current.title === title
+      && current.summary === summary
+      && current.approved_text === input.approved_text
+      && current.tags_json === tagsJson
+      && current.context_kind === contextKind
+      && current.visibility === visibility
+    ) {
       return { state: "saved" as const, id: input.id, revision: 1, bean: serializeBean(current) };
     }
     return { state: "conflict" as const, id: input.id, current_revision: current?.revision };
@@ -469,7 +477,15 @@ export async function saveBean(
      FROM beans WHERE owner_id = ? AND id = ?`,
   ).bind(ownerId, input.id).first<BeanRow>();
 
-  if (current?.revision === input.expected_revision + 1 && current.approved_text === input.approved_text) {
+  if (
+    current?.revision === input.expected_revision + 1
+    && current.title === title
+    && current.summary === summary
+    && current.approved_text === input.approved_text
+    && current.tags_json === tagsJson
+    && current.context_kind === contextKind
+    && current.visibility === visibility
+  ) {
     return { state: "saved" as const, id: input.id, revision: current.revision, bean: serializeBean(current) };
   }
   return { state: "conflict" as const, id: input.id, current_revision: current?.revision };
@@ -784,6 +800,34 @@ export async function readBrew(
       updated_at: string;
     }> = [];
     let truncated = false;
+    const truncationMeta = {
+      truncated: true as const,
+      next_action: "Request remaining bean_ids in a smaller batch.",
+    };
+    const fitWithinBudget = (candidate: typeof selected[number]): typeof selected[number] => {
+      const fullPayload = { ...baseMeta, beans: [candidate], ...truncationMeta };
+      if (encoder.encode(JSON.stringify(fullPayload)).length <= LIMITS.CONTENT_BATCH_MAX_BYTES) {
+        return candidate;
+      }
+      const codePoints = Array.from(candidate.approved_text);
+      let lo = 0;
+      let hi = codePoints.length;
+      while (lo < hi) {
+        const mid = Math.ceil((lo + hi) / 2);
+        const trimmed = `${codePoints.slice(0, mid).join("")}…`;
+        const probe = { ...baseMeta, beans: [{ ...candidate, approved_text: trimmed }], ...truncationMeta };
+        if (encoder.encode(JSON.stringify(probe)).length <= LIMITS.CONTENT_BATCH_MAX_BYTES) {
+          lo = mid;
+        } else {
+          hi = mid - 1;
+        }
+      }
+      return {
+        ...candidate,
+        approved_text: lo > 0 ? `${codePoints.slice(0, lo).join("")}…` : "…",
+      };
+    };
+
     for (const row of rows) {
       const candidate = {
         id: row.id,
@@ -795,9 +839,12 @@ export async function readBrew(
         revision: row.revision,
         updated_at: row.updated_at,
       };
-      const nextPayload = { ...baseMeta, beans: [...selected, candidate] };
-      if (encoder.encode(JSON.stringify(nextPayload)).length > LIMITS.CONTENT_BATCH_MAX_BYTES && selected.length > 0) {
+      const nextPayload = { ...baseMeta, beans: [...selected, candidate], ...truncationMeta };
+      if (encoder.encode(JSON.stringify(nextPayload)).length > LIMITS.CONTENT_BATCH_MAX_BYTES) {
         truncated = true;
+        if (selected.length === 0) {
+          selected.push(fitWithinBudget(candidate));
+        }
         break;
       }
       selected.push(candidate);
@@ -805,7 +852,7 @@ export async function readBrew(
     return {
       ...baseMeta,
       beans: selected,
-      ...(truncated ? { truncated: true, next_action: "Request remaining bean_ids in a smaller batch." } : {}),
+      ...(truncated ? truncationMeta : {}),
     };
   }
 

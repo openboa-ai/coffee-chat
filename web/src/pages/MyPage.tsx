@@ -54,8 +54,8 @@ export function MyPage() {
     try {
       const [meRes, beansRes, brewsRes] = await Promise.all([
         api.getMe(),
-        api.listBeans("all"),
-        api.listBrews(),
+        api.listAllBeans("all"),
+        api.listAllBrews(),
       ]);
       if (!meRes.author.onboarding_completed) {
         navigate("/onboarding?return_to=/me");

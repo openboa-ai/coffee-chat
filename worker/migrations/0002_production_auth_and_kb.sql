@@ -189,28 +189,56 @@ CREATE TABLE rate_limits (
 INSERT INTO authors (id, display_name, onboarding_completed, writer_digest, viewer_digest)
 SELECT id, display_name, 1, writer_digest, viewer_digest FROM _authors_mig;
 
+WITH normalized AS (
+  SELECT
+    owner_id,
+    id,
+    approved_text,
+    revision,
+    updated_at,
+    trim(approved_text, ' ' || char(9) || char(10) || char(13)) AS cleaned_text
+  FROM _beans_mig
+)
 INSERT INTO beans (owner_id, id, title, summary, approved_text, revision, created_at, updated_at)
 SELECT
   owner_id,
   id,
-  CASE
-    WHEN substr(trim(approved_text), 1, 2) = '# ' THEN
-      trim(substr(trim(approved_text), 3,
-        CASE WHEN instr(trim(approved_text), char(10)) > 0
-             THEN min(instr(trim(approved_text), char(10)) - 3, 120)
-             ELSE 120 END))
-    ELSE
-      substr(trim(approved_text), 1,
-        CASE WHEN instr(trim(approved_text), char(10)) > 0
-             THEN min(instr(trim(approved_text), char(10)) - 1, 120)
-             ELSE 120 END)
-  END,
-  substr(replace(replace(trim(approved_text), char(13), ' '), char(10), ' '), 1, 280),
+  COALESCE(
+    NULLIF(
+      trim(
+        CASE
+          WHEN substr(cleaned_text, 1, 2) = '# ' THEN
+            substr(cleaned_text, 3,
+              CASE WHEN instr(cleaned_text, char(10)) > 0
+                   THEN min(max(instr(cleaned_text, char(10)) - 3, 0), 120)
+                   ELSE 120 END)
+          ELSE
+            substr(cleaned_text, 1,
+              CASE WHEN instr(cleaned_text, char(10)) > 0
+                   THEN min(max(instr(cleaned_text, char(10)) - 1, 0), 120)
+                   ELSE 120 END)
+        END,
+        ' ' || char(9) || char(10) || char(13)
+      ),
+      ''
+    ),
+    'Untitled Bean'
+  ),
+  COALESCE(
+    NULLIF(
+      trim(
+        substr(replace(replace(cleaned_text, char(13), ' '), char(10), ' '), 1, 280),
+        ' ' || char(9) || char(10) || char(13)
+      ),
+      ''
+    ),
+    'Untitled Bean'
+  ),
   approved_text,
   revision,
   updated_at,
   updated_at
-FROM _beans_mig;
+FROM normalized;
 
 INSERT INTO bean_revisions (owner_id, bean_id, revision, title, summary, approved_text, tags_json, context_kind, source, approved_at)
 SELECT owner_id, id, revision, title, summary, approved_text, tags_json, context_kind, 'migration', updated_at

@@ -55,11 +55,14 @@ export function isAllowedOAuthRedirectUri(raw: string): boolean {
   }
 }
 
-export function parseRequestedScopes(raw: string | null | undefined): string[] {
+export function parseRequestedScopes(raw: string | null | undefined): string[] | null {
   if (!raw?.trim()) return [...ALLOWED_MCP_SCOPES];
   const allowed = new Set<string>(ALLOWED_MCP_SCOPES);
-  const parsed = raw.trim().split(/\s+/).filter(scope => allowed.has(scope));
-  return parsed.length ? [...new Set(parsed)] : [...ALLOWED_MCP_SCOPES];
+  const requested = raw.trim().split(/\s+/).filter(Boolean);
+  if (requested.some(scope => !allowed.has(scope))) {
+    return null;
+  }
+  return [...new Set(requested)];
 }
 
 function isSafeCimdUrl(raw: string): boolean {
@@ -203,6 +206,9 @@ export async function approveOAuthConsent(
   }
 
   const scopes = parseRequestedScopes(input.scope);
+  if (!scopes) {
+    return { ok: false, error: "invalid_scope" };
+  }
   const grantId = crypto.randomUUID();
   const rawCode = randomToken(32);
   const codeDigest = await sha256Hex(rawCode);

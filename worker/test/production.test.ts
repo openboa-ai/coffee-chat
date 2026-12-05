@@ -133,6 +133,9 @@ describe("Coffee Chat Production Backend & Security Suite", () => {
         `INSERT INTO beans (owner_id, id, approved_text, revision) VALUES (?, ?, ?, 1)`,
       ).bind("00000000-0000-4000-8000-000000000001", "00000000-0000-4000-8000-000000000010", "# Rollout delay\nWaited until Monday because support had no weekend on-call."),
       typedEnv.DB.prepare(
+        `INSERT INTO beans (owner_id, id, approved_text, revision) VALUES (?, ?, ?, 1)`,
+      ).bind("00000000-0000-4000-8000-000000000001", "00000000-0000-4000-8000-000000000011", "\n\n# Leading Newline\nRecovered cleanly across 0002 migration."),
+      typedEnv.DB.prepare(
         `INSERT INTO brews (id, owner_id, token_digest, label, active, close_on_finish) VALUES (?, ?, ?, ?, 1, 0)`,
       ).bind("00000000-0000-4000-8000-000000000020", "00000000-0000-4000-8000-000000000001", await sha256Hex(legacyToken), "Legacy Invite"),
     ]);
@@ -149,8 +152,9 @@ describe("Coffee Chat Production Backend & Security Suite", () => {
     expect(read.isError).toBe(false);
     expect(read.data.state).toBe("active");
     expect(read.data.display_name).toBe("Legacy Author");
-    expect(read.data.beans).toHaveLength(1);
-    expect(read.data.beans[0].title).toBe("Rollout delay");
+    expect(read.data.beans).toHaveLength(2);
+    const titles = read.data.beans.map((b: { title: string }) => b.title).sort();
+    expect(titles).toEqual(["Leading Newline", "Rollout delay"]);
 
     const meResp = await callWorker(handler, "/me", {
       headers: { Origin: ORIGIN, Authorization: `Bearer ${legacyViewer}` },
@@ -158,7 +162,7 @@ describe("Coffee Chat Production Backend & Security Suite", () => {
     expect(meResp.status).toBe(200);
     const meJson = (await meResp.json()) as { display_name: string; beans: unknown[] };
     expect(meJson.display_name).toBe("Legacy Author");
-    expect(meJson.beans).toHaveLength(1);
+    expect(meJson.beans).toHaveLength(2);
   });
 
   it("supports LinkedIn OIDC signup, blocks Pre-Account Takeover across Google email collision, and supports explicit GitHub linking with lockout guard", async () => {
@@ -657,5 +661,276 @@ describe("Coffee Chat Production Backend & Security Suite", () => {
     await typedEnv.DB.prepare(`UPDATE brews SET expires_at = '2020-01-01T00:00:00.000Z' WHERE id = ?`).bind(expBrewId).run();
     const expiredRead = await mcpTool(handler, "/mcp/guest", "read_brew", { token: expToken, mode: "content" });
     expect(expiredRead.data).toEqual({ state: "expired" });
+  });
+
+  it("enforces OAuth return_to preservation, strict scope validation, atomic unlink, metadata retry conflict, singleton byte budget, and brew pagination", async () => {
+    const rsa = await createRsaTestKey();
+    let capturedNonce = "";
+    const mockFetch: typeof fetch = async (input) => {
+      const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+      if (url.includes("/jwks") || url.includes("/certs")) {
+        return new Response(JSON.stringify(rsa.jwks), { status: 200, headers: { "Content-Type": "application/json" } });
+      }
+      if (url.includes("linkedin.com/oauth/v2/accessToken")) {
+        const idToken = await signTestJwt(rsa.privateKey, {
+          iss: "https://www.linkedin.com/oauth",
+          aud: "li-client-id",
+          sub: "li-review-sub",
+          email: "review@example.com",
+          email_verified: true,
+          name: "Review Author",
+          nonce: capturedNonce,
+          exp: Math.floor(Date.now() / 1000) + 3600,
+        });
+        return new Response(JSON.stringify({ access_token: "li-at", id_token: idToken }), { status: 200 });
+      }
+      if (url.includes("github.com/login/oauth/access_token")) {
+        return new Response(JSON.stringify({ access_token: "gh-at-review" }), { status: 200 });
+      }
+      if (url === "https://api.github.com/user") {
+        return new Response(JSON.stringify({ id: 888001, login: "review-dev", name: "Review Author" }), { status: 200 });
+      }
+      if (url === "https://api.github.com/user/emails") {
+        return new Response(JSON.stringify([{ email: "review@example.com", primary: true, verified: true }]), { status: 200 });
+      }
+      throw new Error(`Unexpected fetch: ${url}`);
+    };
+    const handler = createWorkerHandler({ fetchFn: mockFetch });
+
+    // 1. Register DCR client
+    const dcr = await callWorker(handler, "/oauth/register", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        client_name: "Review MCP Client",
+        redirect_uris: ["http://127.0.0.1:45678/callback"],
+      }),
+    });
+    expect(dcr.status).toBe(201);
+    const { client_id: clientId } = (await dcr.json()) as { client_id: string };
+    const codeChallenge = await sha256Base64Url("review-verifier-012345678901234567890123456789");
+
+    // 2. Unsupported scope rejected on /oauth/authorize
+    const badAuthz = await callWorker(
+      handler,
+      `/oauth/authorize?response_type=code&client_id=${encodeURIComponent(clientId)}&redirect_uri=${encodeURIComponent("http://127.0.0.1:45678/callback")}&code_challenge=${codeChallenge}&code_challenge_method=S256&scope=profile`,
+    );
+    expect(badAuthz.status).toBe(400);
+    expect(((await badAuthz.json()) as { error: string }).error).toBe("invalid_scope");
+
+    // 3. Unauthenticated /oauth/authorize preserves multi-scope consent URL (+ encoded spaces) through sign-in
+    const unauthAuthz = await callWorker(
+      handler,
+      `/oauth/authorize?response_type=code&client_id=${encodeURIComponent(clientId)}&redirect_uri=${encodeURIComponent("http://127.0.0.1:45678/callback")}&code_challenge=${codeChallenge}&code_challenge_method=S256&scope=${encodeURIComponent("beans:read beans:write brews:manage")}&state=st1`,
+    );
+    expect(unauthAuthz.status).toBe(302);
+    const loginLoc = new URL(unauthAuthz.headers.get("Location")!, ORIGIN);
+    expect(loginLoc.pathname).toBe("/login");
+    const consentReturnTo = loginLoc.searchParams.get("return_to")!;
+    expect(consentReturnTo).toContain("/oauth/consent?");
+    expect(consentReturnTo).toContain("+");
+
+    // Complete LinkedIn sign-in with that return_to
+    const liStart = await callWorker(
+      handler,
+      `/oauth/linkedin/start?return_to=${encodeURIComponent(consentReturnTo)}`,
+    );
+    expect(liStart.status).toBe(302);
+    const liRedirect = new URL(liStart.headers.get("Location")!);
+    const liState = liRedirect.searchParams.get("state")!;
+    capturedNonce = liRedirect.searchParams.get("nonce")!;
+    const liTxCookie = extractCookies(liStart);
+    const liCb = await callWorker(
+      handler,
+      `/oauth/linkedin/callback?code=ok&state=${encodeURIComponent(liState)}`,
+      { headers: { Cookie: liTxCookie } },
+    );
+    expect(liCb.status).toBe(302);
+    const afterLoginLoc = new URL(liCb.headers.get("Location")!, ORIGIN);
+    expect(afterLoginLoc.pathname).toBe("/onboarding");
+    expect(afterLoginLoc.searchParams.get("return_to")).toBe(consentReturnTo);
+    const sessionCookie = mergeCookies("", extractCookies(liCb));
+
+    // 4. Unsupported scope rejected on POST /api/oauth/consent too
+    const badConsent = await callWorker(handler, "/api/oauth/consent", {
+      method: "POST",
+      headers: {
+        Origin: ORIGIN,
+        "Sec-Fetch-Site": "same-origin",
+        "X-Coffee-Chat-CSRF": "1",
+        Cookie: sessionCookie,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        approve: true,
+        client_id: clientId,
+        redirect_uri: "http://127.0.0.1:45678/callback",
+        code_challenge: codeChallenge,
+        scope: "profile",
+      }),
+    });
+    expect(badConsent.status).toBe(400);
+    expect(((await badConsent.json()) as { error: string }).error).toBe("invalid_scope");
+
+    // 5. Link GitHub, then test concurrent unlink guard cannot remove both identities
+    const ghStart = await callWorker(handler, "/oauth/github/start?flow=link&return_to=/me/settings", {
+      headers: { Cookie: sessionCookie },
+    });
+    const ghTx = extractCookies(ghStart);
+    const ghState = new URL(ghStart.headers.get("Location")!).searchParams.get("state")!;
+    const ghCb = await callWorker(
+      handler,
+      `/oauth/github/callback?code=ok&state=${encodeURIComponent(ghState)}`,
+      { headers: { Cookie: mergeCookies(sessionCookie, ghTx) } },
+    );
+    expect(ghCb.status).toBe(302);
+
+    const meBefore = await (await callWorker(handler, "/api/me", {
+      headers: { Cookie: sessionCookie },
+    })).json() as { identities: Array<{ id: string }> };
+    expect(meBefore.identities).toHaveLength(2);
+
+    const [u1, u2] = await Promise.all(
+      meBefore.identities.map(ident => callWorker(handler, `/api/security/identities/${ident.id}`, {
+        method: "DELETE",
+        headers: {
+          Origin: ORIGIN,
+          "Sec-Fetch-Site": "same-origin",
+          "X-Coffee-Chat-CSRF": "1",
+          Cookie: sessionCookie,
+        },
+      })),
+    );
+    const statuses = [u1.status, u2.status].sort((a, b) => a - b);
+    expect(statuses).toEqual([200, 409]);
+
+    // 6. Metadata-only concurrent retry conflict (archive vs shared edit with same approved_text)
+    const beanId = crypto.randomUUID();
+    const createBeanResp = await callWorker(handler, "/api/beans", {
+      method: "POST",
+      headers: {
+        Origin: ORIGIN,
+        "Sec-Fetch-Site": "same-origin",
+        "X-Coffee-Chat-CSRF": "1",
+        Cookie: sessionCookie,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        id: beanId,
+        title: "Meta Conflict",
+        summary: "Initial summary",
+        approved_text: "Same body text",
+        tags: ["systems"],
+        context_kind: "decision",
+        approved_consent: true,
+      }),
+    });
+    expect(createBeanResp.status).toBe(201);
+
+    const archiveResp = await callWorker(handler, `/api/beans/${beanId}`, {
+      method: "DELETE",
+      headers: {
+        Origin: ORIGIN,
+        "Sec-Fetch-Site": "same-origin",
+        "X-Coffee-Chat-CSRF": "1",
+        Cookie: sessionCookie,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ expected_revision: 1, mode: "archive" }),
+    });
+    expect(archiveResp.status).toBe(200);
+
+    const staleSharedRetry = await callWorker(handler, `/api/beans/${beanId}`, {
+      method: "PATCH",
+      headers: {
+        Origin: ORIGIN,
+        "Sec-Fetch-Site": "same-origin",
+        "X-Coffee-Chat-CSRF": "1",
+        Cookie: sessionCookie,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        title: "Meta Conflict",
+        summary: "Initial summary",
+        approved_text: "Same body text",
+        tags: ["systems"],
+        context_kind: "decision",
+        visibility: "shared",
+        expected_revision: 1,
+        approved_consent: true,
+      }),
+    });
+    expect(staleSharedRetry.status).toBe(409);
+
+    // 7. Oversized 8,000-char Korean singleton Bean obeys <= 24,000-byte content budget with truncated=true
+    const hugeBeanId = crypto.randomUUID();
+    const hugeKorean = "가".repeat(8000); // 24,000 UTF-8 bytes before JSON metadata!
+    const hugeSave = await callWorker(handler, "/api/beans", {
+      method: "POST",
+      headers: {
+        Origin: ORIGIN,
+        "Sec-Fetch-Site": "same-origin",
+        "X-Coffee-Chat-CSRF": "1",
+        Cookie: sessionCookie,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        id: hugeBeanId,
+        title: "대용량 한국어 기록",
+        summary: "바이트 예산 경계 테스트",
+        approved_text: hugeKorean,
+        tags: ["budget"],
+        context_kind: "experience",
+        approved_consent: true,
+      }),
+    });
+    expect(hugeSave.status).toBe(201);
+
+    // Create 2 Brews and verify /api/brews pagination + huge singleton read_brew truncation
+    const b1 = await (await callWorker(handler, "/api/brews", {
+      method: "POST",
+      headers: {
+        Origin: ORIGIN,
+        "Sec-Fetch-Site": "same-origin",
+        "X-Coffee-Chat-CSRF": "1",
+        Cookie: sessionCookie,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ label: "Brew Page 1" }),
+    })).json() as { url: string };
+    await callWorker(handler, "/api/brews", {
+      method: "POST",
+      headers: {
+        Origin: ORIGIN,
+        "Sec-Fetch-Site": "same-origin",
+        "X-Coffee-Chat-CSRF": "1",
+        Cookie: sessionCookie,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ label: "Brew Page 2" }),
+    });
+
+    const page1 = await (await callWorker(handler, "/api/brews?limit=1", {
+      headers: { Cookie: sessionCookie },
+    })).json() as { brews: Array<{ id: string }>; next_cursor: string | null };
+    expect(page1.brews).toHaveLength(1);
+    expect(page1.next_cursor).toBe("1");
+
+    const page2 = await (await callWorker(handler, "/api/brews?limit=1&cursor=1", {
+      headers: { Cookie: sessionCookie },
+    })).json() as { brews: Array<{ id: string }>; next_cursor: string | null };
+    expect(page2.brews).toHaveLength(1);
+    expect(page2.brews[0].id).not.toBe(page1.brews[0].id);
+
+    const brewToken = new URL(b1.url).hash.slice(1);
+    const hugeRead = await mcpTool(handler, "/mcp/guest", "read_brew", {
+      token: brewToken,
+      mode: "content",
+      bean_ids: [hugeBeanId],
+    });
+    expect(hugeRead.isError).toBe(false);
+    expect(hugeRead.data.truncated).toBe(true);
+    expect(hugeRead.data.beans).toHaveLength(1);
+    expect(new TextEncoder().encode(JSON.stringify(hugeRead.data)).length).toBeLessThanOrEqual(24_000);
   });
 });

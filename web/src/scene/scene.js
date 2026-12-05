@@ -122,6 +122,7 @@ export function mountScene({ host, jar, target, activeBrews, labelList, onSelect
   let frame;
   let dirty = true;
   let contextLost = false;
+  let disposed = false;
   let lastTime;
   let elapsed = 0;
   let lean = 0;
@@ -200,7 +201,7 @@ export function mountScene({ host, jar, target, activeBrews, labelList, onSelect
   }
 
   function layout() {
-    if (contextLost) return;
+    if (contextLost || disposed) return;
     bounds = host.getBoundingClientRect();
     if (bounds.width === 0 || bounds.height === 0) return;
     const aspect = bounds.width / bounds.height;
@@ -359,7 +360,7 @@ export function mountScene({ host, jar, target, activeBrews, labelList, onSelect
   }
 
   function animate(now) {
-    if (contextLost) return;
+    if (contextLost || disposed) return;
     frame = requestAnimationFrame(animate);
     if (document.hidden) {
       lastTime = now;
@@ -538,10 +539,49 @@ export function mountScene({ host, jar, target, activeBrews, labelList, onSelect
   canvas.addEventListener("webglcontextrestored", restored);
   frame = requestAnimationFrame(animate);
 
+  function dispose() {
+    if (disposed) return;
+    disposed = true;
+    cancelAnimationFrame(frame);
+    resize.disconnect();
+    jar.removeEventListener("load", loadJar);
+    activeBrews.removeEventListener("scroll", layout);
+    reducedMotion.removeEventListener("change", motionPreferenceChanged);
+    target.removeEventListener("pointermove", move);
+    target.removeEventListener("pointerleave", leave);
+    target.removeEventListener("click", click);
+    labelList.removeEventListener("pointerover", hoverLabel);
+    labelList.removeEventListener("pointerleave", leave);
+    canvas.removeEventListener("webglcontextlost", lost);
+    canvas.removeEventListener("webglcontextrestored", restored);
+    clearKnowledge();
+    jar.classList.remove("in-scene");
+    target.style.cursor = "";
+    vessel.geometry.dispose();
+    vessel.material.dispose();
+    jarTexture.dispose();
+    shadow.geometry.dispose();
+    shadow.material.map?.dispose();
+    shadow.material.dispose();
+    for (const line of relations) {
+      world.remove(line);
+      line.geometry.dispose();
+      line.material.dispose();
+    }
+    for (const stream of streams) {
+      world.remove(stream.object);
+      stream.object.geometry.dispose();
+      stream.object.material.dispose();
+    }
+    renderer.dispose();
+    canvas.remove();
+  }
+
   return {
-    focus, layout, lock, unlock,
-    get available() { return !contextLost; },
+    focus, layout, lock, unlock, dispose,
+    get available() { return !contextLost && !disposed; },
     setPending(value) {
+      if (disposed) return;
       pending = value;
       dirty = true;
     },

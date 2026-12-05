@@ -230,7 +230,11 @@ export async function handleOAuthProviderRoutes(
     const codeChallenge = requestUrl.searchParams.get("code_challenge") ?? "";
     const codeChallengeMethod = requestUrl.searchParams.get("code_challenge_method") ?? "";
     const state = requestUrl.searchParams.get("state") ?? "";
-    const scope = parseRequestedScopes(requestUrl.searchParams.get("scope")).join(" ");
+    const parsedScopes = parseRequestedScopes(requestUrl.searchParams.get("scope"));
+    if (!parsedScopes) {
+      return jsonResponse({ error: "invalid_scope", error_description: "Requested scope is not supported." }, requestUrl, { status: 400 });
+    }
+    const scope = parsedScopes.join(" ");
     const resource = requestUrl.searchParams.get("resource") ?? `${env.WEB_ORIGIN}/mcp/author`;
 
     if (responseType !== "code" || codeChallengeMethod !== "S256" || !/^[A-Za-z0-9_-]{43,128}$/.test(codeChallenge)) {
@@ -664,7 +668,10 @@ export async function handleBrowserApiRoutes(
   // Brews REST endpoints
   if (path === "/api/brews" && method === "GET") {
     const state = (requestUrl.searchParams.get("state") as "all" | "active" | "inactive" | "expired" | null) ?? "all";
-    const data = await listBrews(env.DB, authorId, { limit: 100, state });
+    const cursor = requestUrl.searchParams.get("cursor");
+    const limit = Number.parseInt(requestUrl.searchParams.get("limit") ?? "100", 10) || 100;
+    const offset = cursor ? Math.max(Number.parseInt(cursor, 10) || 0, 0) : 0;
+    const data = await listBrews(env.DB, authorId, { limit, offset, state });
     return { response: jsonResponse(data, requestUrl), authKind: "session" };
   }
 

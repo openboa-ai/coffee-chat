@@ -314,19 +314,24 @@ export async function unlinkIdentityFromAuthor(
   authorId: string,
   identityId: string,
 ): Promise<{ ok: true } | { ok: false; error: "last_identity" | "not_found" }> {
-  const rows = (await db.prepare(
-    `SELECT id, provider FROM auth_identities WHERE author_id = ?`,
-  ).bind(authorId).all<{ id: string; provider: string }>()).results;
+  const deleted = await db.prepare(
+    `DELETE FROM auth_identities
+     WHERE id = ? AND author_id = ?
+       AND (SELECT COUNT(*) FROM auth_identities WHERE author_id = ?) > 1
+     RETURNING provider`,
+  ).bind(identityId, authorId, authorId).first<{ provider: string }>();
 
-  const target = rows.find(r => r.id === identityId);
-  if (!target) return { ok: false, error: "not_found" };
-  if (rows.length <= 1) return { ok: false, error: "last_identity" };
+  if (deleted) {
+    await recordAuditEvent(db, authorId, "auth.identity_unlinked", "identity", deleted.provider, {
+      provider: deleted.provider,
+    });
+    return { ok: true };
+  }
 
-  await db.prepare(`DELETE FROM auth_identities WHERE id = ? AND author_id = ?`).bind(identityId, authorId).run();
-  await recordAuditEvent(db, authorId, "auth.identity_unlinked", "identity", target.provider, {
-    provider: target.provider,
-  });
-  return { ok: true };
+  const remaining = await db.prepare(
+    `SELECT id FROM auth_identities WHERE id = ? AND author_id = ?`,
+  ).bind(identityId, authorId).first<{ id: string }>();
+  return remaining ? { ok: false, error: "last_identity" } : { ok: false, error: "not_found" };
 }
 
 export async function createPatToken(

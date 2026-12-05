@@ -189,8 +189,15 @@ export function parseCookie(request: Request, name: string): string | null {
 export function sanitizeReturnTo(value: string | null | undefined, fallback = "/me"): string {
   if (!value) return fallback;
   if (!value.startsWith("/") || value.startsWith("//") || value.includes("\\")) return fallback;
-  if (!/^\/[A-Za-z0-9/_-]*(\?[A-Za-z0-9=&_%.-]*)?$/.test(value)) return fallback;
-  return value;
+  if (/[\u0000-\u001F\u007F]/.test(value)) return fallback;
+  try {
+    const parsed = new URL(value, "https://coffee-chat.invalid");
+    if (parsed.origin !== "https://coffee-chat.invalid") return fallback;
+    if (!/^\/[A-Za-z0-9/_-]*$/.test(parsed.pathname)) return fallback;
+    return `${parsed.pathname}${parsed.search}`;
+  } catch {
+    return fallback;
+  }
 }
 
 export function isTruthyEmailVerified(value: boolean | string | undefined): boolean {

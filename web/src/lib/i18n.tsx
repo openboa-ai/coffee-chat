@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import type { Locale } from "./prompts";
 
 export type AppearanceMode = "light" | "dark";
@@ -59,18 +59,18 @@ export function AppProvider({ children }: { children: ReactNode }) {
     return () => window.clearTimeout(timer);
   }, [toast]);
 
-  const setLocale = (next: Locale) => {
+  const setLocale = useCallback((next: Locale) => {
     setLocaleState(next);
     const url = new URL(window.location.href);
     url.searchParams.set("lang", next);
     window.history.replaceState(null, "", url.pathname + url.search + url.hash);
-  };
+  }, []);
 
-  const toggleAppearance = () => {
+  const toggleAppearance = useCallback(() => {
     setAppearance(prev => (prev === "light" ? "dark" : "light"));
-  };
+  }, []);
 
-  const navigate = (to: string) => {
+  const navigate = useCallback((to: string) => {
     const url = new URL(to, window.location.origin);
     if (!url.searchParams.has("lang")) {
       const currentLang = new URLSearchParams(window.location.search).get("lang");
@@ -79,7 +79,15 @@ export function AppProvider({ children }: { children: ReactNode }) {
     window.history.pushState(null, "", url.pathname + url.search + url.hash);
     setRoute(url.pathname + url.search);
     window.scrollTo({ top: 0, behavior: "instant" as ScrollBehavior });
-  };
+  }, []);
+
+  const showToast = useCallback((msg: string) => {
+    setToast(msg);
+  }, []);
+
+  const dismissToast = useCallback(() => {
+    setToast(null);
+  }, []);
 
   const value = useMemo<AppContextValue>(() => ({
     locale,
@@ -89,9 +97,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
     route,
     navigate,
     toast,
-    showToast: (msg: string) => setToast(msg),
-    dismissToast: () => setToast(null),
-  }), [locale, appearance, route, toast]);
+    showToast,
+    dismissToast,
+  }), [locale, setLocale, appearance, toggleAppearance, route, navigate, toast, showToast, dismissToast]);
 
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>;
 }
