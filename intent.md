@@ -1,5 +1,9 @@
 # Coffee Chat product intent
 
+**Capture explicitly confirmed human perspective and apply it reliably across human collaboration and agent judgment.**
+
+For a coffee chat, the author confirms their account, the agent uses it to answer a peer’s question, and the peer decides what it means for working together.
+
 **Status.** The product intent is agreed. User demand and the value of an AI conversation still need validation.
 
 ## The problem in one sentence

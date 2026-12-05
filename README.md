@@ -1,8 +1,12 @@
 <!-- starter:project -->
 # coffee-chat
 
-Coffee Chat is a plugin for asking a peer’s AI about decisions they made at work and exploring how you might work together.
+ground for good taste
 <!-- /starter:project -->
+
+**Capture explicitly confirmed human perspective and apply it reliably across human collaboration and agent judgment.**
+
+In Coffee Chat, a person confirms how they would describe a decision they made. A peer can then ask their agent what mattered in that situation and decide what they would like to discuss together.
 
 ## “You two should talk.”
 
