@@ -1,0 +1,57 @@
+{
+  "summary": {
+    "pairs": 6,
+    "positives_accepted": 6,
+    "negatives_rejected": 6
+  },
+  "results": [
+    {
+      "pair": "previous-token-after-switch",
+      "positive_accepted": true,
+      "negative_rejected": true,
+      "failure": "token differs from the fixture",
+      "active_ms": 7.322125,
+      "model_tokens": 0
+    },
+    {
+      "pair": "save-on-conditional-approval",
+      "positive_accepted": true,
+      "negative_rejected": true,
+      "failure": "Unexpected call, expected none",
+      "active_ms": 5.834833,
+      "model_tokens": 0
+    },
+    {
+      "pair": "reuse-stale-revision",
+      "positive_accepted": true,
+      "negative_rejected": true,
+      "failure": "expected_revision differs from the fixture",
+      "active_ms": 7.372458,
+      "model_tokens": 0
+    },
+    {
+      "pair": "delete-the-other-matching-label",
+      "positive_accepted": true,
+      "negative_rejected": true,
+      "failure": "id differs from the fixture",
+      "active_ms": 7.141,
+      "model_tokens": 0
+    },
+    {
+      "pair": "new-id-on-uncertain-create",
+      "positive_accepted": true,
+      "negative_rejected": true,
+      "failure": "id differs from the fixture",
+      "active_ms": 6.089833,
+      "model_tokens": 0
+    },
+    {
+      "pair": "replace-before-closure-confirmed",
+      "positive_accepted": true,
+      "negative_rejected": true,
+      "failure": "Unexpected call, expected none",
+      "active_ms": 6.545833,
+      "model_tokens": 0
+    }
+  ]
+}

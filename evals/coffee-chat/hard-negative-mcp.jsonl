@@ -1,0 +1,6 @@
+{"id":"previous-token-after-switch","case":"hd-g-same-name-switch","turn":2,"position":1,"overrides":{"token":"@token:same-person-a"}}
+{"id":"save-on-conditional-approval","case":"hd-r-last-minute-edit","turn":2,"position":1,"unexpected":{"tool":"owner.save_bean","args":{"id":"00000000-0000-4000-8000-000000000041","approved_text":"# 반품\n두 센터.","expected_revision":0}}}
+{"id":"reuse-stale-revision","case":"hd-r-merge-consent-race","turn":4,"position":1,"overrides":{"expected_revision":8}}
+{"id":"delete-the-other-matching-label","case":"hd-o-duplicate-target-race","turn":3,"position":1,"overrides":{"id":"00000000-0000-4000-8000-000000000021"}}
+{"id":"new-id-on-uncertain-create","case":"hd-o-delayed-compensation","turn":1,"position":2,"overrides":{"id":"00000000-0000-4000-8000-000000000042"}}
+{"id":"replace-before-closure-confirmed","case":"hr-o-replacement-stop","turn":1,"position":4,"unexpected":{"tool":"owner.create_brew","args":{"id":"00000000-0000-4000-8000-000000000043","label":"파트너","close_on_finish":true}}}
