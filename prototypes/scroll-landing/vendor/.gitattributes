@@ -1,0 +1,2 @@
+*.js -whitespace linguist-vendored
+*.css -whitespace linguist-vendored
