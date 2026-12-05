@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Ask a peer why they made a decision at work.">
+  <title>Coffee Chat</title>
+  <link rel="stylesheet" href="/style.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body data-page="home">
+  <header class="bar">
+    <a class="brand" href="/">Coffee Chat</a>
+    <nav aria-label="Navigation">
+      <a href="/me/" data-i18n="myPage">My Page</a>
+      <button class="language" id="language" type="button">한국어</button>
+    </nav>
+  </header>
+  <main class="landing">
+    <div class="intro">
+      <p class="kicker">ground for good taste</p>
+      <h1 data-i18n="headline">What tipped your decision?</h1>
+      <p class="summary" data-i18n="summary">Ask a peer’s AI about a choice they made at work. The answer comes from experiences they chose to share.</p>
+      <button class="primary" type="button" data-copy="install" data-i18n="install">Copy Codex install prompt</button>
+      <p class="note" data-i18n="paste">Paste the prompt into your own Codex.</p>
+      <p id="feedback" role="status"></p>
+    </div>
+    <figure class="exchange">
+      <blockquote data-i18n="question">“What made you wait to ship?”</blockquote>
+      <figcaption data-i18n="answer">“We had a rollback plan, but no one from support was on call that weekend.”</figcaption>
+    </figure>
+  </main>
+</body>
+</html>

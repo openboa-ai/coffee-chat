@@ -1,0 +1,16 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "coffee-chat",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-05",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": true,
+  "preview_urls": false,
+  "vars": { "WEB_ORIGIN": "https://coffee-chat-zeta.vercel.app" },
+  "d1_databases": [{
+    "binding": "DB",
+    "database_name": "coffee-chat-db",
+    "database_id": "62a7ce35-b7f1-42fc-bd58-fa2f19e90ee1",
+    "migrations_dir": "migrations"
+  }]
+}
