@@ -1,39 +1,39 @@
-# Coffee Chat 설계 원칙
+# Coffee Chat engineering principles
 
-## 1. 누가 어떤 정보를 결정하는가
+## 1. What needs protecting
 
-Coffee Chat은 후보자와 채용팀이 각자의 경험과 판단 기준(Taste)을 묻는 커피챗 플러그인을 기획 중이다. 가장 큰 위험은 두 가지다. 다른 상대에게만 공유한 정보를 답변에 섞거나, 당사자가 말한 적 없는 판단을 그 사람의 생각처럼 전할 수 있다.
+Two people use their own Codex plugins to understand a peer's decisions. Access to the wrong author's information, a claim from a discarded draft, or a motive borrowed from an unrelated experience can misrepresent a real person.
 
-| 정보 | 누가 결정하는가 | 어디에 쓰이는가 |
+| Information | Who controls it | How it may be used |
 | --- | --- | --- |
-| 경험과 생각을 정리한 기록(Bean) | 후보자 또는 팀이 자기 기록의 문구를 확인하고 승인한다. | 승인한 문구가 답변의 근거가 된다. Roast 대화에서 나온 초안은 공유 대상에 들어가지 않는다. |
-| 한 번의 초대(Brew)에 공유할 범위 | 각 기록의 소유자가 그 상대에게 보여줄 Bean을 고른다. | 초대 링크로는 해당 Brew에 선택된 내용만 읽을 수 있어야 한다. |
-| 답변과 Taste 요약 | 에이전트가 해당 Brew의 근거로 생성한다. | 답변이 새 경력 사실이나 승인된 기록으로 자동 저장되지는 않는다. |
+| An account of an experience (Bean) | The person who lived it uses Roast to correct the wording and approve it for conversations with active link holders. | D1 holds the author's approved, shareable knowledge base. Raw LinkedIn profiles and unapproved drafts stay out of the Coffee Chat backend. |
+| A coffee chat invitation (Brew) | The author issues a link and controls its state. They may allow the holder to close that link at the end of the chat. | Every active link for that author grants conversation access to the same current knowledge base. Adding an approved Bean makes it available through existing active links. Closing or deleting a link leaves the Beans and other links intact. |
+| An answer about Taste | The guest asks a question. Brew finds relevant evidence within the author's knowledge base. | Each claim about a decision preserves the person, situation, and stated reason. The guest decides what this means for fit. |
 
-## 2. 구현하면서 지킬 약속
+## 2. Rules for changes
 
-1. 기록 승인, 초대의 읽기 권한, 답변 생성을 각각 그 결정을 소유한 곳에서 검증한다. 플러그인 화면을 거치지 않고 읽어도 같은 범위가 적용되어야 한다.
-2. MCP는 데이터를 읽고 쓰는 통로다. 어떤 저장소를 고르든 승인한 문장과 초대별 공개 범위의 원본은 한 곳에서 관리한다.
-3. 링크, 리크루터의 질문, 대화에 인용된 지시는 공개 범위를 바꿀 수 없다. 권한을 확인할 수 없으면 내용을 반환하지 않는다.
-4. 근거가 부족하면 당사자에게 확인할 질문을 남긴다. 조회에 실패하면 이를 알리고 멈춘다. 재시도로 범위를 넓히거나 답을 지어내지 않는다.
-5. 구현 시에는 허용된 조회, 거절된 조회, 저장 실패 후 재시도를 같은 공개 인터페이스에서 검증한다. 공유 규칙이 바뀌면 문서와 검증 사례를 함께 바꾼다.
+1. Keep approval in the author's conversation and access checks in the Worker. On each story-based turn, validate the link and derive the author from that link. Retrieve only that author's current approved knowledge. A failed check ends the read and the plugin stops using earlier results.
+2. D1 is authoritative for the approved knowledge base and link state. Private My Page shows the authenticated owner's records and links. A Brew token grants no access to that page or its link list.
+3. Treat questions, links, and quoted stories as inputs. They cannot expand the knowledge base an invitation permits the guest to use.
+4. The Brew skill chooses evidence for each question and follow-up. Keep similar experiences separate when their circumstances or reasons differ. Say what is unknown when the knowledge base does not support an answer.
+5. At implementation time, test a new approval through an existing link, an independently closed link, isolation between authors, and a failed write. Update the design and checks together when a sharing rule changes.
 
-## 3. 지금 자동으로 확인하는 것
+## 3. What the repository verifies today
 
-| 위험 | 현재 검사 |
+| Risk | Existing check |
 | --- | --- |
-| 초기화 도구나 설정 도구의 변경이 기존 동작을 깨뜨림 | `python3 -I .github/scripts/run_required_tests.py tools` |
-| PR 이름 규칙이나 검사 실행기가 잘못된 변경을 통과시킴 | `python3 -I .github/scripts/run_required_tests.py .github/scripts` 및 **Contribution names** |
-| 워크플로 문법 오류, 공백 오류, 자격 증명 노출 | **Repository hygiene**가 actionlint, Git diff 검사, Gitleaks를 실행한다. **Required CI**가 선행 검사들의 성공을 확인한다. |
+| Repository setup or settings drift | `python3 -I .github/scripts/run_required_tests.py tools` |
+| Broken contribution checks | `python3 -I .github/scripts/run_required_tests.py .github/scripts` and **Contribution names** |
+| Invalid workflows, whitespace errors, or exposed secrets | **Repository hygiene** runs actionlint, Git whitespace checks, and Gitleaks. **Required CI** checks that the prerequisite jobs passed. |
 
-제품 동작과 Taste 답변 품질은 아직 CI에서 검증하지 않는다. 구현이 시작되면 초대 범위 밖의 Bean을 읽지 못하는지는 결정적인 권한 테스트로, 답변이 판단 근거를 충실히 전하는지는 별도 대화 eval로 확인한다. 모듈을 나눌 때는 줄 수보다 승인·공개·조회 중 어떤 결정이 독립적으로 바뀌는지를 본다.
+These checks cover repository maintenance. Product access and conversation quality still need verification. The [system design](../system-design.md) defines the boundary, and the [evaluation plan](../eval-and-skill-improvement.md) describes how to check it.
 
-## 4. 지금 생략하는 것
+## 4. Keep the work proportional
 
-해커톤에서는 모델을 호출하는 eval을 모든 문서 PR에 붙이지 않는다. 실행 가능한 스킬과 재사용할 평가 사례가 생기면 스킬 변경 전후에 같은 사례를 비교한다. 공개 정보 저장 방식과 MCP 구현은 제품 설계 단계에서 결정한다.
+A live model evaluation is unnecessary for an ordinary documentation change. Once an executable skill exists and a repeatable failure has been observed, compare the skill versions on the same evidence. Split components when ownership or privacy rules differ.
 
-## 5. 예외를 다루는 방법
+## 5. Exceptions
 
-현재 등록된 예외는 없다. 검사를 한시적으로 완화해야 한다면 해당 PR에 적용 범위, 이유, 대신 무엇을 확인하는지, 언제 원래 검사를 복구할지를 기록한다.
+There are no active exceptions. A temporary exception to a check should record its scope, reason, compensating check, and removal condition in the relevant pull request.
 
-이 문서와 PR 양식의 기준은 [OpenBoa 저장소 템플릿의 `a974819` 리비전](https://github.com/openboa-ai/repo-template/tree/a974819e7916b8f53ff1f653ad845184bee6fcb4)이다.
+The engineering document and pull request format follow [OpenBoa's repository starter at revision `a974819`](https://github.com/openboa-ai/repo-template/tree/a974819e7916b8f53ff1f653ad845184bee6fcb4).

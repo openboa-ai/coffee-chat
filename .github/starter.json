@@ -1,6 +1,6 @@
 {
   "repo": "openboa-ai/coffee-chat",
-  "description": "Coffee Chat은 경력직 후보자의 AI가 후보자를 대신해 리크루터와 첫 커피챗을 하는 Codex 플러그인입니다.",
+  "description": "Coffee Chat is a plugin for asking a peer’s AI about decisions they made at work and exploring how you might work together.",
   "reviewer": "@SonSangjoon",
   "default_branch": "main",
   "starter_version": 1
