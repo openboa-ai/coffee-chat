@@ -13,3 +13,11 @@ Thumbs.db
 *.swp
 *~
 __pycache__/
+
+# Coffee Chat local tooling
+node_modules/
+.wrangler/
+.vercel/
+.dev.vars*
+
+worker/worker-configuration.d.ts

@@ -25,8 +25,14 @@ The public landing page on Vercel shows what a coffee chat feels like. Choose **
 
 Later, the author can visit **My Page** on the website to review their saved Beans and see which links they created, any optional recipient labels, and whether each link is active. This view is private and read-only. The author can deactivate or delete individual links in Codex without deleting the original Beans. An optional setting closes a link through MCP when the guest explicitly finishes.
 
-The design supports the same conversation in Korean and English. The public landing page, install prompt, and plugin have not yet been deployed or tested.
+Coffee Chat supports the same conversation in Korean and English.
 
 [Product intent](intent.md) · [System design](docs/system-design.md) · [Implementation design](docs/implementation-design.md) · [Evaluation and skill improvement](docs/eval-and-skill-improvement.md)
 
 [Engineering principles](docs/engineering/philosophy.md) · [Contributing](CONTRIBUTING.md) · [Repository setup](docs/starter.md) · [Security reporting](SECURITY.md)
+
+## Run Coffee Chat
+
+The [landing page](https://coffee-chat-zeta.vercel.app/) offers the Codex installation prompt. A guest can also start directly from an invitation. For writing and link management, an operator provisions an author with an approved display name and sends the two keys privately. The writer key configures the author's local MCP connection. The separate viewer key opens My Page.
+
+See [deployment and author setup](docs/run-coffee-chat.md) for the Worker, D1 and Codex commands.

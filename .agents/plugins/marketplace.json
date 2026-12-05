@@ -1,0 +1,10 @@
+{
+  "name": "openboa",
+  "interface": { "displayName": "OpenBoa" },
+  "plugins": [
+    {
+      "name": "coffee-chat",
+      "source": { "source": "local", "path": "./plugins/coffee-chat" }
+    }
+  ]
+}

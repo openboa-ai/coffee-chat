@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>My Page · Coffee Chat</title>
+  <link rel="stylesheet" href="/style.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body data-page="me">
+  <header class="bar">
+    <a class="brand" href="/">Coffee Chat</a>
+    <nav aria-label="Navigation"><button class="language" id="language" type="button">한국어</button></nav>
+  </header>
+  <main class="card">
+    <h1 data-i18n="myPage">My Page</h1>
+    <p data-i18n="ownerIntro">View the Beans you approved and the links you created. Manage links in Codex.</p>
+    <form id="view-form">
+      <label for="viewer-key" data-i18n="viewerKey">My Page access key</label>
+      <div class="actions">
+        <input type="password" id="viewer-key" name="viewer-key" required autocomplete="off" spellcheck="false">
+        <button class="primary" type="submit" data-i18n="view">View my records</button>
+      </div>
+    </form>
+    <p id="feedback" role="status"></p>
+    <div id="records" hidden>
+      <h2 id="author"></h2>
+      <h3 data-i18n="beans">Approved Beans</h3>
+      <ul id="beans"></ul>
+      <h3 data-i18n="brews">Brew links</h3>
+      <ul id="brews"></ul>
+    </div>
+  </main>
+</body>
+</html>
