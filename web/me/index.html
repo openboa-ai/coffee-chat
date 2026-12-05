@@ -1,35 +1,76 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" class="yg-root" data-appearance="light">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="referrer" content="no-referrer">
   <title>My Page · Coffee Chat</title>
-  <link rel="stylesheet" href="/style.css">
-  <script type="module" src="/app.js"></script>
+  <link rel="stylesheet" href="/me/vendor/sourdough-controls.css">
+  <link rel="stylesheet" href="/me/studio.css">
+  <script type="module" src="/me/studio.js"></script>
 </head>
-<body data-page="me">
-  <header class="bar">
-    <a class="brand" href="/">Coffee Chat</a>
-    <nav aria-label="Navigation"><button class="language" id="language" type="button">한국어</button></nav>
+<body>
+  <header class="masthead">
+    <a href="/" class="brand">Coffee Chat</a>
+    <div id="language-control"></div>
   </header>
-  <main class="card">
-    <h1 data-i18n="myPage">My Page</h1>
-    <p data-i18n="ownerIntro">View the Beans you approved and the links you created. Manage links in Codex.</p>
-    <form id="view-form">
-      <label for="viewer-key" data-i18n="viewerKey">My Page access key</label>
-      <div class="actions">
-        <input type="password" id="viewer-key" name="viewer-key" required autocomplete="off" spellcheck="false">
-        <button class="primary" type="submit" data-i18n="view">View my records</button>
+  <main>
+    <div class="page-heading">
+      <div>
+        <h1 data-label="title">Your knowledge base</h1>
       </div>
-    </form>
-    <p id="feedback" role="status"></p>
-    <div id="records" hidden>
-      <h2 id="author"></h2>
-      <h3 data-i18n="beans">Approved Beans</h3>
-      <ul id="beans"></ul>
-      <h3 data-i18n="brews">Brew links</h3>
-      <ul id="brews"></ul>
+      <p id="author" class="author" hidden></p>
+    </div>
+
+    <section id="access" class="access">
+      <p data-label="intro">Explore the experiences you’ve shared and see which invitations can use them.</p>
+      <div id="access-controls"></div>
+    </section>
+    <p id="feedback" role="status" class="feedback"></p>
+
+    <div id="workspace" hidden>
+      <div class="legend">
+        <p id="summary"></p>
+        <div id="lock-control"></div>
+      </div>
+      <div class="landscape" id="landscape">
+        <div class="stage-host" id="stage" aria-hidden="true"></div>
+
+        <section class="bean-field" aria-labelledby="bean-heading">
+          <header class="field-header">
+            <div>
+              <h2 id="bean-heading" data-label="beans">Beans</h2>
+              <p id="scene-instruction" data-label="explore">Select an experience to see its connections.</p>
+            </div>
+            <button class="quiet reset" id="reset" type="button" data-label="overview" hidden>Back to pile</button>
+          </header>
+          <div id="scene-target" class="scene-target" aria-hidden="true">
+            <span id="bean-label" class="bean-tooltip" hidden></span>
+          </div>
+          <p id="empty-beans" class="empty" data-label="noBeans" hidden>No approved Beans yet.</p>
+          <ul id="bean-buttons" class="bean-buttons" aria-label="Beans"></ul>
+          <section id="detail" class="detail" aria-labelledby="bean-title" hidden>
+            <div class="detail-main">
+              <h3 id="bean-title"></h3>
+              <p id="bean-text"></p>
+            </div>
+            <div class="relations">
+              <h3 data-label="connections">Connections</h3>
+              <ul id="connections"></ul>
+              <p id="no-connections" data-label="noConnections">No shared keywords with other Beans yet.</p>
+            </div>
+          </section>
+        </section>
+
+        <aside class="brew-panel" id="brew-panel" aria-labelledby="brew-heading">
+          <header class="brew-header">
+            <h2 id="brew-heading" data-label="brews">Brew stream</h2>
+            <p class="sr-only" data-label="scope">Every active invitation reaches this whole knowledge base.</p>
+          </header>
+          <ul id="brews" class="brew-list"></ul>
+        </aside>
+      </div>
+
     </div>
   </main>
 </body>
