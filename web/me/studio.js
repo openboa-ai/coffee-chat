@@ -1,4 +1,5 @@
 import { workerOrigin } from "../config.js";
+import { beanJar, brewCup } from "./art.js";
 import { makeKnowledgeBase } from "./knowledge.js";
 import { mountControls } from "./vendor/sourdough-controls.js";
 
@@ -38,6 +39,7 @@ const messages = {
 const byId = id => document.getElementById(id);
 const access = byId("access");
 const jar = byId("bean-jar");
+jar.src = beanJar;
 const workspace = byId("workspace");
 const landscape = byId("landscape");
 const selector = new URLSearchParams(location.search).get("lang");
@@ -130,7 +132,7 @@ function brewRow(brew) {
   if (brew.state === "active") {
     const image = document.createElement("img");
     image.className = "brew-cup";
-    image.src = "/me/vendor/coffee.png";
+    image.src = brewCup;
     image.alt = "";
     image.width = image.height = 28;
     item.append(image);
