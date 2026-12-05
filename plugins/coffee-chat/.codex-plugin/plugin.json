@@ -1,6 +1,6 @@
 {
   "name": "coffee-chat",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "description": "Share what mattered in a work decision and ask a peer about theirs.",
   "skills": "./skills/",
   "mcpServers": "./.mcp.json",

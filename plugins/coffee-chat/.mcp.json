@@ -1,7 +1,7 @@
 {
   "mcpServers": {
     "coffee_chat_guest": {
-      "url": "https://coffee-chat.openboa.workers.dev/mcp"
+      "url": "https://coffee-chat.openboa.ai/mcp/guest"
     }
   }
 }

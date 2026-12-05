@@ -6,6 +6,8 @@
     "dev": "wrangler dev",
     "types": "wrangler types",
     "check": "wrangler types && tsc --noEmit",
+    "test": "vitest run",
+    "db:migrate:local": "wrangler d1 migrations apply coffee-chat-db --local",
     "deploy": "wrangler deploy"
   },
   "dependencies": {
@@ -14,7 +16,9 @@
     "zod": "^4.0.0"
   },
   "devDependencies": {
+    "@cloudflare/vitest-plugin": "^1.10.3",
     "typescript": "^5.9.3",
+    "vitest": "^4.1.12",
     "wrangler": "4.171.0"
   }
 }

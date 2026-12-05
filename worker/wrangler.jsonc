@@ -6,7 +6,22 @@
   "compatibility_flags": ["nodejs_compat"],
   "workers_dev": true,
   "preview_urls": false,
-  "vars": { "WEB_ORIGIN": "https://coffee-chat-zeta.vercel.app" },
+  "observability": {
+    "enabled": true,
+    "head_sampling_rate": 1,
+    "traces": {
+      "enabled": true
+    }
+  },
+  "assets": {
+    "directory": "../web/dist",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*", "/oauth/*", "/.well-known/*", "/mcp", "/mcp/*"]
+  },
+  "vars": {
+    "WEB_ORIGIN": "https://coffee-chat.openboa.ai"
+  },
   "d1_databases": [{
     "binding": "DB",
     "database_name": "coffee-chat-db",

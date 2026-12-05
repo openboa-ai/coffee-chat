@@ -21,3 +21,7 @@ node_modules/
 .dev.vars*
 
 worker/worker-configuration.d.ts
+web/dist/
+web/vendor/*.tgz
+playwright-report/
+test-results/
