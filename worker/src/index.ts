@@ -142,6 +142,14 @@ export function createWorkerHandler(deps: ProviderRuntimeDeps = {}): ExportedHan
               }));
             }
             authKind = author.auth_kind;
+            const rl = await checkRateLimit(env, `mcp_author:${author.author_id}`, 120, 60);
+            if (!rl.allowed) {
+              errorCode = "rate_limited";
+              return finish(jsonResponse({ error: "rate_limited" }, requestUrl, {
+                status: 429,
+                headers: { "Retry-After": String(rl.retryAfterSeconds) },
+              }));
+            }
             const handle = createMcpHandler(() => makeAuthorMcpServer(env, author.author_id, author.scopes), { route: "/mcp", corsOptions: false });
             const raw = await handle(request, env, ctx);
             const headers = new Headers(raw.headers);

@@ -416,18 +416,23 @@ export async function saveBean(
       return { state: "quota_exceeded" as const, id: input.id, limit: LIMITS.MAX_BEANS_PER_AUTHOR };
     }
 
-    const inserted = await db.prepare(
-      `INSERT INTO beans (owner_id, id, title, summary, approved_text, tags_json, context_kind, visibility, revision)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1)
-       ON CONFLICT (owner_id, id) DO NOTHING
-       RETURNING id, title, summary, approved_text, tags_json, context_kind, visibility, revision, created_at, updated_at`,
-    ).bind(ownerId, input.id, title, summary, input.approved_text, tagsJson, contextKind, visibility).first<BeanRow>();
+    const [insertRes] = await db.batch<BeanRow>([
+      db.prepare(
+        `INSERT INTO beans (owner_id, id, title, summary, approved_text, tags_json, context_kind, visibility, revision)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1)
+         ON CONFLICT (owner_id, id) DO NOTHING
+         RETURNING id, title, summary, approved_text, tags_json, context_kind, visibility, revision, created_at, updated_at`,
+      ).bind(ownerId, input.id, title, summary, input.approved_text, tagsJson, contextKind, visibility),
+      db.prepare(
+        `INSERT OR IGNORE INTO bean_revisions (owner_id, bean_id, revision, title, summary, approved_text, tags_json, context_kind, source)
+         SELECT owner_id, id, revision, title, summary, approved_text, tags_json, context_kind, ?
+         FROM beans
+         WHERE owner_id = ? AND id = ? AND revision = 1`,
+      ).bind(source, ownerId, input.id),
+    ]);
+    const inserted = insertRes.results[0] ?? null;
 
     if (inserted) {
-      await db.prepare(
-        `INSERT OR IGNORE INTO bean_revisions (owner_id, bean_id, revision, title, summary, approved_text, tags_json, context_kind, source)
-         VALUES (?, ?, 1, ?, ?, ?, ?, ?, ?)`,
-      ).bind(ownerId, input.id, title, summary, input.approved_text, tagsJson, contextKind, source).run();
       await recordAuditEvent(db, ownerId, "bean.created", "bean", input.id, { revision: 1, source });
       return { state: "saved" as const, id: input.id, revision: 1, bean: serializeBean(inserted) };
     }
@@ -451,24 +456,28 @@ export async function saveBean(
     return { state: "conflict" as const, id: input.id, current_revision: current?.revision };
   }
 
-  const updated = await db.prepare(
-    `UPDATE beans
-     SET title = ?, summary = ?, approved_text = ?, tags_json = ?, context_kind = ?, visibility = ?,
-         revision = revision + 1, updated_at = CURRENT_TIMESTAMP
-     WHERE owner_id = ? AND id = ? AND revision = ?
-     RETURNING id, title, summary, approved_text, tags_json, context_kind, visibility, revision, created_at, updated_at`,
-  ).bind(
-    title, summary, input.approved_text, tagsJson, contextKind, visibility,
-    ownerId, input.id, input.expected_revision,
-  ).first<BeanRow>();
+  const nextRevision = input.expected_revision + 1;
+  const [updateRes] = await db.batch<BeanRow>([
+    db.prepare(
+      `UPDATE beans
+       SET title = ?, summary = ?, approved_text = ?, tags_json = ?, context_kind = ?, visibility = ?,
+           revision = revision + 1, updated_at = CURRENT_TIMESTAMP
+       WHERE owner_id = ? AND id = ? AND revision = ?
+       RETURNING id, title, summary, approved_text, tags_json, context_kind, visibility, revision, created_at, updated_at`,
+    ).bind(
+      title, summary, input.approved_text, tagsJson, contextKind, visibility,
+      ownerId, input.id, input.expected_revision,
+    ),
+    db.prepare(
+      `INSERT OR IGNORE INTO bean_revisions (owner_id, bean_id, revision, title, summary, approved_text, tags_json, context_kind, source)
+       SELECT owner_id, id, revision, title, summary, approved_text, tags_json, context_kind, ?
+       FROM beans
+       WHERE owner_id = ? AND id = ? AND revision = ?`,
+    ).bind(source, ownerId, input.id, nextRevision),
+  ]);
+  const updated = updateRes.results[0] ?? null;
 
   if (updated) {
-    await db.prepare(
-      `INSERT OR IGNORE INTO bean_revisions (owner_id, bean_id, revision, title, summary, approved_text, tags_json, context_kind, source)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-    ).bind(
-      ownerId, input.id, updated.revision, title, summary, input.approved_text, tagsJson, contextKind, source,
-    ).run();
     await recordAuditEvent(db, ownerId, "bean.updated", "bean", input.id, { revision: updated.revision, source });
     return { state: "saved" as const, id: input.id, revision: updated.revision, bean: serializeBean(updated) };
   }

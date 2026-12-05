@@ -110,6 +110,11 @@ export function MyPage() {
     [activePool, selectedBeanId],
   );
 
+  const sharedBeansKey = useMemo(
+    () => sharedBeans.map(b => `${b.id}:${b.revision}`).join(","),
+    [sharedBeans],
+  );
+
   const constellationVisible =
     viewMode === "constellation"
     && visTab === "shared"
@@ -162,7 +167,7 @@ export function MyPage() {
       sceneRef.current = null;
       host.replaceChildren();
     };
-  }, [constellationVisible, sharedBeans.length]);
+  }, [constellationVisible, sharedBeansKey]);
 
   useEffect(() => {
     if (!sceneRef.current) return;

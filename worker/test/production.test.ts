@@ -997,5 +997,38 @@ describe("Coffee Chat Production Backend & Security Suite", () => {
     expect(new TextEncoder().encode(JSON.stringify(pageTwoIdx.data)).length).toBeLessThanOrEqual(24_000);
     expect(pageTwoIdx.data.beans.length).toBeGreaterThan(0);
     expect(pageTwoIdx.data.beans[0].id).not.toBe(autoIdx.data.beans[0].id);
+
+    // 10. Authenticated legacy /mcp shares the author rate-limit bucket and enforces 429
+    const patResp = await callWorker(handler, "/api/security/pats", {
+      method: "POST",
+      headers: {
+        Origin: ORIGIN,
+        "Sec-Fetch-Site": "same-origin",
+        "X-Coffee-Chat-CSRF": "1",
+        Cookie: sessionCookie,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ name: "Rate Limit Test PAT" }),
+    });
+    expect(patResp.status).toBe(201);
+    const { token: patToken } = (await patResp.json()) as { token: string };
+    const meForRl = (await (await callWorker(handler, "/api/me", {
+      headers: { Cookie: sessionCookie },
+    })).json()) as { author: { id: string } };
+    const windowStart = Math.floor(Date.now() / 60_000) * 60;
+    await typedEnv.DB.prepare(
+      `INSERT INTO rate_limits (bucket, window_start, count) VALUES (?, ?, 120)
+       ON CONFLICT (bucket) DO UPDATE SET window_start = excluded.window_start, count = 120`,
+    ).bind(`mcp_author:${meForRl.author.id}`, windowStart).run();
+
+    const limitedCompat = await mcpRpc(
+      handler,
+      "/mcp",
+      "tools/call",
+      { name: "whoami", arguments: {} },
+      patToken,
+      { RATE_LIMIT_DISABLED: "false" },
+    );
+    expect(limitedCompat.status).toBe(429);
   });
 });
