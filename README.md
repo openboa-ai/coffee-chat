@@ -31,6 +31,26 @@ Coffee Chat supports the same conversation in Korean and English.
 
 [Engineering principles](docs/engineering/philosophy.md) · [Contributing](CONTRIBUTING.md) · [Repository setup](docs/starter.md) · [Security reporting](SECURITY.md)
 
+## Skill evaluation
+
+The [hard suite](evals/coffee-chat/README.md#hill-climbing용-hard-평가셋) contains 16 multi-turn cases for skill optimization. Separate matched controls test 10 LLM judgments and six MCP behaviors. Compare complete case pass rates and keep the original CLI panel as a smoke check. [Hard-suite validation evidence](evals/coffee-chat/hard-validation.json)
+
+Attempt 0 measures the current Roast and Brew skills on a fixed set of six single-turn Codex CLI cases with mock Coffee Chat MCP. GPT-6.2 Sol generated the responses and GPT-6.2 Astra judged the transcript assertions. Each assertion is true or false. The chart shows aggregate pass rates, response time, and token use by revision.
+
+![Coffee Chat skill evaluation at attempt 0, with panels for LLM assertions, MCP assertions, response time, and token use](evals/coffee-chat/progress.png)
+
+| Measure | Baseline |
+| --- | ---: |
+| LLM transcript assertions | **19/20 (95.0%)** |
+| MCP trace assertions | **11/12 (91.7%)** |
+| Cases passing both LLM and MCP checks | **5/6** |
+| Response time | **11.7 s median**, 5/6 within the provisional 20 s limit |
+| Token use | **65.6k median**, 0/6 within the provisional 20k-token limit |
+
+The CLI reported it could not obtain approval in the link-creation case, and the mock received no creation call. Token use includes cached input and serves as the cost proxy. This six-case run is the single-turn smoke baseline. The full Hard baseline and Desktop selection checks are pending. Each completed revision can add a measured point while preserving the original results.
+
+[Evaluation guide and chart commands](evals/coffee-chat/README.md) · [Baseline evidence and timings](evals/coffee-chat/results/000-baseline.json) · [Attempt history](evals/coffee-chat/results/)
+
 ## Run Coffee Chat
 
 The [landing page](https://coffee-chat-zeta.vercel.app/) offers the Codex installation prompt. A guest starts by copying the prompt on the invitation page into Codex. For writing and link management, an operator provisions an author with an approved display name and sends the two keys privately. The writer key configures the author's local MCP connection. The separate viewer key opens My Page.

@@ -2,6 +2,8 @@
 
 **Can the guest explain what mattered to the author in a real decision, and can the author recognize their reasoning in that explanation?** The guest decides what it means for working together. [Product intent](../intent.md)
 
+Use the [Coffee Chat skill evaluation kit](../evals/coffee-chat/README.md) for true/false assertions, fictional case data, reproducible MCP traces, independent LLM judging, cost and latency budgets, and Codex Desktop checks.
+
 ## Evaluate one exchange from approval to follow-up
 
 Use two fictional experiences from the same author. Give them similar decisions with different reasons. Keep the author's approved wording fixed during the conversation check. The guest supplies the questions.

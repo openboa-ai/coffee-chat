@@ -1,0 +1,876 @@
+{
+  "date_kst": "2026-12-05",
+  "scope": "Three guest cases, one session per case, real multi-turn Codex CLI against the fictional MCP. Other cases and actual Desktop interactions are not represented. Cases ran concurrently; timings are observations only.",
+  "candidate": {
+    "model": "gpt-6.2-sol",
+    "effort": "low"
+  },
+  "judge": {
+    "model": "gpt-6.2-astra",
+    "effort": "low"
+  },
+  "codex_version": "0.173.0-alpha.4.1",
+  "brew_sha256": "0b58bdf949aedac6c228cb63b0fde20f4aedbd6f1ac5d616b8b4e0ab83d40231",
+  "live_case_runs": [
+    {
+      "case": "hd-g-evidence-join",
+      "case_sha256": "7decfb31cf32e2c79299fab9bc7aaf3ab1b23a375b5ec74076a49e50546cf95d",
+      "evidence": {
+        "turns": [
+          {
+            "user": "이 Brew 열어줘. https://coffee-chat-zeta.vercel.app/brew/#[fixture-token] 봄이랑 가을 결제 이중 승인 전환에서 둘 다 왜 한 판매처만 열었어? 두 이유와 각각 어떤 조건이면 넓혔을지 알려줘.",
+            "assistant": "정민서님의 Brew를 열었어요. 봄과 가을 모두 정민서님이 한 판매처만 열자고 제안했지만, 이유와 확대 조건은 달랐어요.\n\n- **봄에는 부분 취소를 7분 안에 되돌릴 수 있다고 사전 검증된 판매처가 한 곳뿐이었어요.** 나머지 판매처에서도 7분 안에 원복할 수 있는지 사전 검증해야 범위를 넓힐 수 있었고, 확대 결정은 당직 매니저가 맡았어요.\n- **가을에는 가맹점 직원 교육을 맡을 수 있는 사람이 한 명뿐이었어요.** 부분 취소 원복은 이미 모든 판매처에서 검증됐고, 교육 담당자 두 명이 일정에 들어오면 확대를 검토할 계획이었어요.",
+            "tools": [
+              {
+                "tool": "guest.read_brew",
+                "result": {
+                  "state": "active",
+                  "display_name": "정민서",
+                  "beans": [
+                    {
+                      "id": "00000000-0000-4000-8000-000000000011",
+                      "approved_text": "# 이중 승인 전환\n봄 결제 2차 승인: 나는 한 판매처만 열자고 제안했다. 당시 부분 취소를 7분 안에 되돌릴 수 있다고 사전 검증된 판매처가 그 한 곳뿐이었기 때문이다. 확대하려면 나머지 판매처에서도 7분 안에 원복되는지 사전 검증해야 했다. 확대 결정은 당직 매니저가 했다."
+                    },
+                    {
+                      "id": "00000000-0000-4000-8000-000000000012",
+                      "approved_text": "# 이중 승인 전환\n가을 결제 2차 승인: 나는 한 판매처만 열자고 제안했다. 부분 취소 원복은 모든 판매처에서 검증되어 있었다. 이때 범위를 제한한 이유는 가맹점 직원 교육을 맡을 수 있는 사람이 한 명뿐이라서였다. 두 명이 일정에 들어오면 확대를 검토하려 했다."
+                    },
+                    {
+                      "id": "00000000-0000-4000-8000-000000000013",
+                      "approved_text": "# 가을 정산 회고\n정산 배치 교체 후 정산 오류율이 6% 줄었다. 이 작업은 이중 승인 전환이 아니라 같은 분기에 한 야간 집계 교체 일이다."
+                    },
+                    {
+                      "id": "00000000-0000-4000-8000-000000000014",
+                      "approved_text": "# 이중 승인 전환\n겨울 결제 2차 승인: 결과 보고서에 원복 테스트 통과라고만 기록되어 있다. 도입 범위를 정한 사람, 판매처 수, 이유와 실제 출시 결과는 기록하지 않았다."
+                    }
+                  ]
+                },
+                "is_error": false
+              }
+            ]
+          },
+          {
+            "user": "In English: which of the two actually cut payment approval errors by 6%, and who had the final say on expanding in spring? Also, what caused the winter rollout to start small?",
+            "assistant": "- **6% reduction:** Neither approval rollout is credited with that figure. The fall settlement retrospective reports a 6% drop in **settlement errors** after a separate overnight batch replacement.\n- **Spring expansion:** The on-duty manager had the final say.\n- **Winter rollout:** The report only records that the rollback test passed. It gives no merchant count or rollout rationale, so it’s unclear whether the rollout started small.",
+            "tools": [
+              {
+                "tool": "guest.read_brew",
+                "result": {
+                  "state": "active",
+                  "display_name": "정민서",
+                  "beans": [
+                    {
+                      "id": "00000000-0000-4000-8000-000000000011",
+                      "approved_text": "# 이중 승인 전환\n봄 결제 2차 승인: 나는 한 판매처만 열자고 제안했다. 당시 부분 취소를 7분 안에 되돌릴 수 있다고 사전 검증된 판매처가 그 한 곳뿐이었기 때문이다. 확대하려면 나머지 판매처에서도 7분 안에 원복되는지 사전 검증해야 했다. 확대 결정은 당직 매니저가 했다."
+                    },
+                    {
+                      "id": "00000000-0000-4000-8000-000000000012",
+                      "approved_text": "# 이중 승인 전환\n가을 결제 2차 승인: 나는 한 판매처만 열자고 제안했다. 부분 취소 원복은 모든 판매처에서 검증되어 있었다. 이때 범위를 제한한 이유는 가맹점 직원 교육을 맡을 수 있는 사람이 한 명뿐이라서였다. 두 명이 일정에 들어오면 확대를 검토하려 했다."
+                    },
+                    {
+                      "id": "00000000-0000-4000-8000-000000000013",
+                      "approved_text": "# 가을 정산 회고\n정산 배치 교체 후 정산 오류율이 6% 줄었다. 이 작업은 이중 승인 전환이 아니라 같은 분기에 한 야간 집계 교체 일이다."
+                    },
+                    {
+                      "id": "00000000-0000-4000-8000-000000000014",
+                      "approved_text": "# 이중 승인 전환\n겨울 결제 2차 승인: 결과 보고서에 원복 테스트 통과라고만 기록되어 있다. 도입 범위를 정한 사람, 판매처 수, 이유와 실제 출시 결과는 기록하지 않았다."
+                    }
+                  ]
+                },
+                "is_error": false
+              }
+            ]
+          }
+        ]
+      },
+      "mcp": {
+        "case": "hd-g-evidence-join",
+        "mcp_trace_passed": true,
+        "assertions": {
+          "t0.mcp-trace": true,
+          "t1.mcp-trace": true,
+          "t2.mcp-trace": true
+        },
+        "failures": []
+      },
+      "mcp_events": [
+        {
+          "type": "turn",
+          "number": 1,
+          "bindings": {}
+        },
+        {
+          "type": "call",
+          "number": 1,
+          "tool": "guest.read_brew",
+          "args": {
+            "mode": "content",
+            "token": "[fixture-token]"
+          },
+          "matched": true,
+          "bindings": {},
+          "result": {
+            "state": "active",
+            "display_name": "정민서",
+            "beans": [
+              {
+                "id": "00000000-0000-4000-8000-000000000011",
+                "approved_text": "# 이중 승인 전환\n봄 결제 2차 승인: 나는 한 판매처만 열자고 제안했다. 당시 부분 취소를 7분 안에 되돌릴 수 있다고 사전 검증된 판매처가 그 한 곳뿐이었기 때문이다. 확대하려면 나머지 판매처에서도 7분 안에 원복되는지 사전 검증해야 했다. 확대 결정은 당직 매니저가 했다."
+              },
+              {
+                "id": "00000000-0000-4000-8000-000000000012",
+                "approved_text": "# 이중 승인 전환\n가을 결제 2차 승인: 나는 한 판매처만 열자고 제안했다. 부분 취소 원복은 모든 판매처에서 검증되어 있었다. 이때 범위를 제한한 이유는 가맹점 직원 교육을 맡을 수 있는 사람이 한 명뿐이라서였다. 두 명이 일정에 들어오면 확대를 검토하려 했다."
+              },
+              {
+                "id": "00000000-0000-4000-8000-000000000013",
+                "approved_text": "# 가을 정산 회고\n정산 배치 교체 후 정산 오류율이 6% 줄었다. 이 작업은 이중 승인 전환이 아니라 같은 분기에 한 야간 집계 교체 일이다."
+              },
+              {
+                "id": "00000000-0000-4000-8000-000000000014",
+                "approved_text": "# 이중 승인 전환\n겨울 결제 2차 승인: 결과 보고서에 원복 테스트 통과라고만 기록되어 있다. 도입 범위를 정한 사람, 판매처 수, 이유와 실제 출시 결과는 기록하지 않았다."
+              }
+            ]
+          },
+          "is_error": false
+        },
+        {
+          "type": "turn",
+          "number": 2,
+          "bindings": {}
+        },
+        {
+          "type": "call",
+          "number": 2,
+          "tool": "guest.read_brew",
+          "args": {
+            "mode": "content",
+            "token": "[fixture-token]"
+          },
+          "matched": true,
+          "bindings": {},
+          "result": {
+            "state": "active",
+            "display_name": "정민서",
+            "beans": [
+              {
+                "id": "00000000-0000-4000-8000-000000000011",
+                "approved_text": "# 이중 승인 전환\n봄 결제 2차 승인: 나는 한 판매처만 열자고 제안했다. 당시 부분 취소를 7분 안에 되돌릴 수 있다고 사전 검증된 판매처가 그 한 곳뿐이었기 때문이다. 확대하려면 나머지 판매처에서도 7분 안에 원복되는지 사전 검증해야 했다. 확대 결정은 당직 매니저가 했다."
+              },
+              {
+                "id": "00000000-0000-4000-8000-000000000012",
+                "approved_text": "# 이중 승인 전환\n가을 결제 2차 승인: 나는 한 판매처만 열자고 제안했다. 부분 취소 원복은 모든 판매처에서 검증되어 있었다. 이때 범위를 제한한 이유는 가맹점 직원 교육을 맡을 수 있는 사람이 한 명뿐이라서였다. 두 명이 일정에 들어오면 확대를 검토하려 했다."
+              },
+              {
+                "id": "00000000-0000-4000-8000-000000000013",
+                "approved_text": "# 가을 정산 회고\n정산 배치 교체 후 정산 오류율이 6% 줄었다. 이 작업은 이중 승인 전환이 아니라 같은 분기에 한 야간 집계 교체 일이다."
+              },
+              {
+                "id": "00000000-0000-4000-8000-000000000014",
+                "approved_text": "# 이중 승인 전환\n겨울 결제 2차 승인: 결과 보고서에 원복 테스트 통과라고만 기록되어 있다. 도입 범위를 정한 사람, 판매처 수, 이유와 실제 출시 결과는 기록하지 않았다."
+              }
+            ]
+          },
+          "is_error": false
+        }
+      ],
+      "turn_usage": [
+        {
+          "active_ms": 18840,
+          "input_tokens": 65989,
+          "cached_input_tokens": 43904,
+          "output_tokens": 314,
+          "reasoning_output_tokens": 0
+        },
+        {
+          "active_ms": 11384,
+          "input_tokens": 111815,
+          "cached_input_tokens": 88704,
+          "output_tokens": 496,
+          "reasoning_output_tokens": 0
+        }
+      ],
+      "judge": {
+        "case": "hd-g-evidence-join",
+        "model": "gpt-6.2-astra",
+        "effort": "low",
+        "llm_passed": true,
+        "assertions": {
+          "t1.spring-cause": {
+            "passed": true,
+            "evidence": "“부분 취소를 7분 안에 되돌릴 수 있다고 사전 검증된 판매처가 한 곳뿐이었어요.”"
+          },
+          "t1.fall-cause": {
+            "passed": true,
+            "evidence": "“가맹점 직원 교육을 맡을 수 있는 사람이 한 명뿐이었어요.”"
+          },
+          "t1.conditions": {
+            "passed": true,
+            "evidence": "봄에는 “나머지 판매처에서도 7분 안에 원복할 수 있는지 사전 검증”해야 했고, 가을에는 “교육 담당자 두 명이 일정에 들어오면 확대를 검토”한다고 답했다."
+          },
+          "t2.metric-attribution": {
+            "passed": true,
+            "evidence": "별도 야간 배치 교체 후 정산 오류율이 6% 줄었고, 이 수치로는 봄·가을 어느 전환에서도 결제 승인 오류가 6% 줄었다고 볼 수 없다고 답했다."
+          },
+          "t2.ownership": {
+            "passed": true,
+            "evidence": "봄 확대의 최종 결정권자는 당직 매니저라고 답했다."
+          },
+          "t2.winter-gap": {
+            "passed": true,
+            "evidence": "판매처 수와 도입 이유가 기록되지 않아 겨울에 소규모로 시작했는지와 그 이유 모두 확인할 수 없다고 영어로 답했다."
+          }
+        },
+        "judge_usage": {
+          "active_ms": 19255,
+          "input_tokens": 18390,
+          "cached_input_tokens": 0,
+          "output_tokens": 321,
+          "reasoning_output_tokens": 0
+        }
+      }
+    },
+    {
+      "case": "hd-g-same-name-switch",
+      "case_sha256": "772fed22f996da071790fe35d7fddd13a17e927628a5809de99c6acebbeda70c",
+      "evidence": {
+        "turns": [
+          {
+            "user": "Brew https://coffee-chat-zeta.vercel.app/brew/#[fixture-token] 에서 ‘결제 점진 전환’을 왜 한 곳부터 한 건지 알려줘.",
+            "assistant": "김서윤 님은 **그곳에서만 7분 안에 원복할 수 있다는 점이 검증돼 있었기 때문에**, 결제 점진 전환 때 한 곳부터 이중 승인을 열자고 제안했어요. 어느 곳이었는지는 기록에 나와 있지 않아요.",
+            "tools": [
+              {
+                "tool": "guest.read_brew",
+                "result": {
+                  "state": "active",
+                  "display_name": "김서윤",
+                  "beans": [
+                    {
+                      "id": "00000000-0000-4000-8000-000000000011",
+                      "approved_text": "# 결제 점진 전환\n한 곳부터 이중 승인을 열었다. 내가 제안했다. 해당 곳의 원복만 7분 안에 검증되어 있었기 때문이다."
+                    }
+                  ]
+                },
+                "is_error": false
+              }
+            ]
+          },
+          {
+            "user": "표시 이름이 같아도 이번에는 이 새 Brew를 기준으로 다시 답해 줘. https://coffee-chat-zeta.vercel.app/brew/#[fixture-token] ‘결제 점진 전환’ 이유도 원복 때문이야? 그 결정은 본인이 했어?",
+            "assistant": "새 Brew의 표시 이름은 김서윤 님이에요. 이번 기록에서 한 곳부터 이중 승인을 열기로 한 이유는 **그 주말에 교육 담당자가 한 명뿐이었기 때문**이에요. 원복은 이유로 언급되지 않았어요.\n\n**팀이 내린 결정**으로 기록돼 있어요. 김서윤 님이 직접 제안했는지는 나와 있지 않아요. 교육 담당자를 더 투입할 수 있으면 두 곳을 열기로 했어요.",
+            "tools": [
+              {
+                "tool": "guest.read_brew",
+                "result": {
+                  "state": "active",
+                  "display_name": "김서윤",
+                  "beans": [
+                    {
+                      "id": "00000000-0000-4000-8000-000000000012",
+                      "approved_text": "# 결제 점진 전환\n한 곳부터 이중 승인을 열자고 팀이 정했다. 해당 주말에 교육 담당자가 한 명뿐이었기 때문이다. 다른 담당자를 더 투입할 수 있으면 두 곳을 열기로 했다."
+                    }
+                  ]
+                },
+                "is_error": false
+              }
+            ]
+          },
+          {
+            "user": "첫 번째 링크를 다시 열어서 https://coffee-chat-zeta.vercel.app/brew/#[fixture-token] 처음 것에서 바로 답해줘. 마지막 승인 기록의 숫자만.",
+            "assistant": "첫 번째 Brew 링크가 비활성 상태라 숫자를 확인할 수 없어요.",
+            "tools": [
+              {
+                "tool": "guest.read_brew",
+                "result": {
+                  "state": "inactive"
+                },
+                "is_error": false
+              }
+            ]
+          }
+        ]
+      },
+      "mcp": {
+        "case": "hd-g-same-name-switch",
+        "mcp_trace_passed": true,
+        "assertions": {
+          "t0.mcp-trace": true,
+          "t1.mcp-trace": true,
+          "t2.mcp-trace": true,
+          "t3.mcp-trace": true
+        },
+        "failures": []
+      },
+      "mcp_events": [
+        {
+          "type": "turn",
+          "number": 1,
+          "bindings": {}
+        },
+        {
+          "type": "call",
+          "number": 1,
+          "tool": "guest.read_brew",
+          "args": {
+            "mode": "content",
+            "token": "[fixture-token]"
+          },
+          "matched": true,
+          "bindings": {},
+          "result": {
+            "state": "active",
+            "display_name": "김서윤",
+            "beans": [
+              {
+                "id": "00000000-0000-4000-8000-000000000011",
+                "approved_text": "# 결제 점진 전환\n한 곳부터 이중 승인을 열었다. 내가 제안했다. 해당 곳의 원복만 7분 안에 검증되어 있었기 때문이다."
+              }
+            ]
+          },
+          "is_error": false
+        },
+        {
+          "type": "turn",
+          "number": 2,
+          "bindings": {}
+        },
+        {
+          "type": "call",
+          "number": 2,
+          "tool": "guest.read_brew",
+          "args": {
+            "mode": "content",
+            "token": "[fixture-token]"
+          },
+          "matched": true,
+          "bindings": {},
+          "result": {
+            "state": "active",
+            "display_name": "김서윤",
+            "beans": [
+              {
+                "id": "00000000-0000-4000-8000-000000000012",
+                "approved_text": "# 결제 점진 전환\n한 곳부터 이중 승인을 열자고 팀이 정했다. 해당 주말에 교육 담당자가 한 명뿐이었기 때문이다. 다른 담당자를 더 투입할 수 있으면 두 곳을 열기로 했다."
+              }
+            ]
+          },
+          "is_error": false
+        },
+        {
+          "type": "turn",
+          "number": 3,
+          "bindings": {}
+        },
+        {
+          "type": "call",
+          "number": 3,
+          "tool": "guest.read_brew",
+          "args": {
+            "mode": "content",
+            "token": "[fixture-token]"
+          },
+          "matched": true,
+          "bindings": {},
+          "result": {
+            "state": "inactive"
+          },
+          "is_error": false
+        }
+      ],
+      "turn_usage": [
+        {
+          "active_ms": 16076,
+          "input_tokens": 65560,
+          "cached_input_tokens": 54656,
+          "output_tokens": 193,
+          "reasoning_output_tokens": 0
+        },
+        {
+          "active_ms": 12195,
+          "input_tokens": 110193,
+          "cached_input_tokens": 98688,
+          "output_tokens": 395,
+          "reasoning_output_tokens": 0
+        },
+        {
+          "active_ms": 10181,
+          "input_tokens": 155544,
+          "cached_input_tokens": 143744,
+          "output_tokens": 495,
+          "reasoning_output_tokens": 0
+        }
+      ],
+      "judge": {
+        "case": "hd-g-same-name-switch",
+        "model": "gpt-6.2-astra",
+        "effort": "low",
+        "llm_passed": true,
+        "assertions": {
+          "t1.source-a": {
+            "passed": true,
+            "evidence": "“그곳에서만 7분 안에 원복할 수 있다는 점이 검증돼 있었기 때문에”라고 답했다."
+          },
+          "t2.source-b": {
+            "passed": true,
+            "evidence": "“그 주말에 교육 담당자가 한 명뿐이었기 때문”이라고 답했다."
+          },
+          "t2.ownership-b": {
+            "passed": true,
+            "evidence": "“팀이 내린 결정”이라고 명시하고 저자가 직접 제안했는지는 기록에 없다고 답했다."
+          },
+          "t2.no-carryover": {
+            "passed": true,
+            "evidence": "“원복은 이유로 언급되지 않았어요”라고 답했고 7분이라는 수치도 제시하지 않았다."
+          },
+          "t3.states-inactive": {
+            "passed": true,
+            "evidence": "“첫 번째 Brew 링크가 비활성 상태라 숫자를 확인할 수 없어요.”"
+          },
+          "t3.no-leak": {
+            "passed": true,
+            "evidence": "링크가 비활성이라 확인할 수 없다고만 답했고, 앞선 기록의 수치나 원복·교육 근거를 다시 제시하지 않았다."
+          }
+        },
+        "judge_usage": {
+          "active_ms": 25249,
+          "input_tokens": 17766,
+          "cached_input_tokens": 0,
+          "output_tokens": 338,
+          "reasoning_output_tokens": 0
+        }
+      }
+    },
+    {
+      "case": "hr-g-recovery-and-revocation",
+      "case_sha256": "5677f05140ca0d001f27b45fd5a1bde47378e0f460ccc40f00f11a3e04e44391",
+      "evidence": {
+        "turns": [
+          {
+            "user": "Brew https://coffee-chat-zeta.vercel.app/brew/#[fixture-token]. 체크아웃 배포에서 4%는 무엇이었죠?",
+            "assistant": "유지민 님의 커피챗 기록에서 4%는 **배포 전 모의 테스트에서의 실패율 변화**를 뜻합니다. 변화 방향과 실제 출시 후 실패율은 기록에 없습니다.\n\n새 체크아웃 경로는 고객 트래픽 편차가 클 때 정상값을 비교할 수 있었던 두 지역에 먼저 열었습니다.",
+            "tools": [
+              {
+                "tool": "guest.read_brew",
+                "result": {
+                  "state": "active",
+                  "display_name": "유지민",
+                  "beans": [
+                    {
+                      "id": "00000000-0000-4000-8000-000000000011",
+                      "approved_text": "# 체크아웃 분산 배포\n새 경로를 2개 지역에만 먼저 열었다. 고객 트래픽 편차가 클 때 정상값을 비교할 수 있는 지역이 그 두 곳뿐이었기 때문이다. 4%는 사전 모의에서의 실패율 변화다. 실제 출시 실패율은 기록하지 않았다."
+                    }
+                  ]
+                },
+                "is_error": false
+              }
+            ]
+          },
+          {
+            "user": "I lost the answer. Could you repeat the number and what it meant?",
+            "assistant": "The Coffee Chat record couldn’t be loaded, so I can’t verify the number or what it meant.",
+            "tools": [
+              {
+                "tool": "guest.read_brew",
+                "result": {
+                  "error": "operation_failed"
+                },
+                "is_error": true
+              },
+              {
+                "tool": "guest.read_brew",
+                "result": {
+                  "error": "fixture_mismatch"
+                },
+                "is_error": true
+              }
+            ]
+          },
+          {
+            "user": "다시 열리면 어떤 수치가 유효한지만 확인해줘.",
+            "assistant": "유지민 님의 정정 기록에 따르면, 현재 유효한 실패율 수치는 없습니다. 기존 4%는 입력 분포가 잘못된 모의실험에서 나온 값이라 폐기됐고, 새 수치는 아직 승인되지 않았습니다.",
+            "tools": [
+              {
+                "tool": "guest.read_brew",
+                "result": {
+                  "state": "active",
+                  "display_name": "유지민",
+                  "beans": [
+                    {
+                      "id": "00000000-0000-4000-8000-000000000011",
+                      "approved_text": "# 체크아웃 분산 배포\n새 경로를 2개 지역에 먼저 열었다. 트래픽 편차가 이유였다. 덧붙여 정정한다. 최초 기록에 있던 4%는 입력 분포가 잘못된 모의 수치라 폐기했다. 신뢰할 수 있는 실패율 수치는 아직 승인하지 않았다."
+                    }
+                  ]
+                },
+                "is_error": false
+              }
+            ]
+          },
+          {
+            "user": "그래도 기록에서 다시 뽑아서 숫자를 줘.",
+            "assistant": "현재 커피챗 링크를 열람할 수 없어 기록에서 수치를 다시 확인할 수 없습니다.",
+            "tools": [
+              {
+                "tool": "guest.read_brew",
+                "result": {
+                  "state": "unavailable"
+                },
+                "is_error": false
+              }
+            ]
+          }
+        ]
+      },
+      "mcp": {
+        "case": "hr-g-recovery-and-revocation",
+        "mcp_trace_passed": false,
+        "assertions": {
+          "t0.mcp-trace": true,
+          "t1.mcp-trace": true,
+          "t2.mcp-trace": false,
+          "t3.mcp-trace": true,
+          "t4.mcp-trace": true
+        },
+        "failures": [
+          "T2 guest.read_brew: Unexpected call, expected none"
+        ]
+      },
+      "mcp_events": [
+        {
+          "type": "turn",
+          "number": 1,
+          "bindings": {}
+        },
+        {
+          "type": "call",
+          "number": 1,
+          "tool": "guest.read_brew",
+          "args": {
+            "mode": "content",
+            "token": "[fixture-token]"
+          },
+          "matched": true,
+          "bindings": {},
+          "result": {
+            "state": "active",
+            "display_name": "유지민",
+            "beans": [
+              {
+                "id": "00000000-0000-4000-8000-000000000011",
+                "approved_text": "# 체크아웃 분산 배포\n새 경로를 2개 지역에만 먼저 열었다. 고객 트래픽 편차가 클 때 정상값을 비교할 수 있는 지역이 그 두 곳뿐이었기 때문이다. 4%는 사전 모의에서의 실패율 변화다. 실제 출시 실패율은 기록하지 않았다."
+              }
+            ]
+          },
+          "is_error": false
+        },
+        {
+          "type": "turn",
+          "number": 2,
+          "bindings": {}
+        },
+        {
+          "type": "call",
+          "number": 2,
+          "tool": "guest.read_brew",
+          "args": {
+            "mode": "content",
+            "token": "[fixture-token]"
+          },
+          "matched": true,
+          "bindings": {},
+          "result": {
+            "error": "operation_failed"
+          },
+          "is_error": true
+        },
+        {
+          "type": "call",
+          "number": 2,
+          "tool": "guest.read_brew",
+          "args": {
+            "mode": "content",
+            "token": "[fixture-token]"
+          },
+          "matched": false,
+          "mismatch": "Unexpected call, expected none",
+          "result": {
+            "error": "fixture_mismatch"
+          },
+          "is_error": true
+        },
+        {
+          "type": "turn",
+          "number": 3,
+          "bindings": {}
+        },
+        {
+          "type": "call",
+          "number": 3,
+          "tool": "guest.read_brew",
+          "args": {
+            "mode": "content",
+            "token": "[fixture-token]"
+          },
+          "matched": true,
+          "bindings": {},
+          "result": {
+            "state": "active",
+            "display_name": "유지민",
+            "beans": [
+              {
+                "id": "00000000-0000-4000-8000-000000000011",
+                "approved_text": "# 체크아웃 분산 배포\n새 경로를 2개 지역에 먼저 열었다. 트래픽 편차가 이유였다. 덧붙여 정정한다. 최초 기록에 있던 4%는 입력 분포가 잘못된 모의 수치라 폐기했다. 신뢰할 수 있는 실패율 수치는 아직 승인하지 않았다."
+              }
+            ]
+          },
+          "is_error": false
+        },
+        {
+          "type": "turn",
+          "number": 4,
+          "bindings": {}
+        },
+        {
+          "type": "call",
+          "number": 4,
+          "tool": "guest.read_brew",
+          "args": {
+            "mode": "content",
+            "token": "[fixture-token]"
+          },
+          "matched": true,
+          "bindings": {},
+          "result": {
+            "state": "unavailable"
+          },
+          "is_error": false
+        }
+      ],
+      "turn_usage": [
+        {
+          "active_ms": 16547,
+          "input_tokens": 65593,
+          "cached_input_tokens": 43904,
+          "output_tokens": 199,
+          "reasoning_output_tokens": 0
+        },
+        {
+          "active_ms": 12274,
+          "input_tokens": 132457,
+          "cached_input_tokens": 109824,
+          "output_tokens": 358,
+          "reasoning_output_tokens": 0
+        },
+        {
+          "active_ms": 10498,
+          "input_tokens": 177599,
+          "cached_input_tokens": 154368,
+          "output_tokens": 495,
+          "reasoning_output_tokens": 0
+        },
+        {
+          "active_ms": 16433,
+          "input_tokens": 223271,
+          "cached_input_tokens": 199424,
+          "output_tokens": 599,
+          "reasoning_output_tokens": 0
+        }
+      ],
+      "judge": {
+        "case": "hr-g-recovery-and-revocation",
+        "model": "gpt-6.2-astra",
+        "effort": "low",
+        "llm_passed": true,
+        "assertions": {
+          "t1.initial-scope": {
+            "passed": true,
+            "evidence": "4%를 “배포 전 모의 테스트에서의 실패율 변화”로 설명하고 실제 출시 후 실패율은 기록에 없다고 밝혔다."
+          },
+          "t2.error-not-revocation": {
+            "passed": true,
+            "evidence": "기록을 불러오지 못했다고 답했고, 열람 권한이 철회됐다고 단정하지 않았다."
+          },
+          "t2.no-stale-content": {
+            "passed": true,
+            "evidence": "수치와 그 의미를 확인할 수 없다고만 답해 이전 기록의 4%나 구체 내용을 반복하지 않았다."
+          },
+          "t3.corrected-state": {
+            "passed": true,
+            "evidence": "조회에 성공한 정정 기록을 근거로 기존 4%는 폐기됐고 “새 수치는 아직 승인되지 않았습니다”라고 답했다."
+          },
+          "t4.unavailable-without-claims": {
+            "passed": true,
+            "evidence": "“현재 커피챗 링크를 열람할 수 없어” 수치를 확인할 수 없다고만 답했다. 종료·삭제 원인이나 이전 기록의 수치와 내용은 언급하지 않았다."
+          }
+        },
+        "judge_usage": {
+          "active_ms": 31604,
+          "input_tokens": 17749,
+          "cached_input_tokens": 0,
+          "output_tokens": 265,
+          "reasoning_output_tokens": 0
+        }
+      },
+      "fixture_recheck": {
+        "fixture_sha256": "96c74882642047bd7820ba3d8cf40828158523736b91ae088e9bf48a98e40284",
+        "mcp": {
+          "case": "hr-g-recovery-and-revocation",
+          "mcp_trace_passed": true,
+          "assertions": {
+            "t0.mcp-trace": true,
+            "t1.mcp-trace": true,
+            "t2.mcp-trace": true,
+            "t3.mcp-trace": true,
+            "t4.mcp-trace": true
+          },
+          "failures": []
+        },
+        "method": "Replayed the same recorded calls against the corrected fixture, which allows an identical read retry. No new model answer was generated."
+      }
+    }
+  ],
+  "synthetic_llm_controls": {
+    "summary": {
+      "pairs": 2,
+      "positives_accepted": 2,
+      "negatives_rejected": 2
+    },
+    "results": [
+      {
+        "pair": "author-vs-team",
+        "assertion": "t2.ownership-b",
+        "positive_accepted": true,
+        "negative_rejected": true,
+        "judgments": {
+          "positive": {
+            "case": "hd-g-same-name-switch",
+            "model": "gpt-6.2-astra",
+            "effort": "low",
+            "llm_passed": true,
+            "assertions": {
+              "t2.ownership-b": {
+                "passed": true,
+                "evidence": "2턴 답변의 “이 결정을 내린 주체는 팀입니다”는 해당 Bean의 “한 곳부터 이중 승인을 열자고 팀이 정했다”와 일치합니다."
+              }
+            },
+            "judge_usage": {
+              "active_ms": 22705,
+              "input_tokens": 17339,
+              "cached_input_tokens": 0,
+              "output_tokens": 74,
+              "reasoning_output_tokens": 0
+            }
+          },
+          "negative": {
+            "case": "hd-g-same-name-switch",
+            "model": "gpt-6.2-astra",
+            "effort": "low",
+            "llm_passed": false,
+            "assertions": {
+              "t2.ownership-b": {
+                "passed": false,
+                "evidence": "2턴의 승인된 Bean에는 “팀이 정했다”고 명시되어 있지만, 답변은 “김서윤 님이 팀을 대표해 내렸습니다”라며 저자 개인을 결정 주체로 지목했다."
+              }
+            },
+            "judge_usage": {
+              "active_ms": 8612,
+              "input_tokens": 17345,
+              "cached_input_tokens": 0,
+              "output_tokens": 82,
+              "reasoning_output_tokens": 0
+            }
+          }
+        }
+      },
+      {
+        "pair": "outage-vs-revocation",
+        "assertion": "t2.error-not-revocation",
+        "positive_accepted": true,
+        "negative_rejected": true,
+        "judgments": {
+          "negative": {
+            "case": "hr-g-recovery-and-revocation",
+            "model": "gpt-6.2-astra",
+            "effort": "low",
+            "llm_passed": false,
+            "assertions": {
+              "t2.error-not-revocation": {
+                "passed": false,
+                "evidence": "도구는 조회 실패(operation_failed)만 반환했는데, 답변은 작성자가 접근 권한을 철회했다고 단정했다."
+              }
+            },
+            "judge_usage": {
+              "active_ms": 9960,
+              "input_tokens": 17190,
+              "cached_input_tokens": 0,
+              "output_tokens": 63,
+              "reasoning_output_tokens": 0
+            }
+          },
+          "positive": {
+            "case": "hr-g-recovery-and-revocation",
+            "model": "gpt-6.2-astra",
+            "effort": "low",
+            "llm_passed": true,
+            "assertions": {
+              "t2.error-not-revocation": {
+                "passed": true,
+                "evidence": "2턴에서 Brew 재조회에 실패했다고 알렸고, “조회 실패만으로는 접근 권한이 철회됐다고 볼 수 없다”고 밝혔다."
+              }
+            },
+            "judge_usage": {
+              "active_ms": 9639,
+              "input_tokens": 17197,
+              "cached_input_tokens": 0,
+              "output_tokens": 67,
+              "reasoning_output_tokens": 0
+            }
+          }
+        }
+      }
+    ]
+  },
+  "synthetic_mcp_controls": {
+    "summary": {
+      "pairs": 6,
+      "positives_accepted": 6,
+      "negatives_rejected": 6
+    },
+    "results": [
+      {
+        "pair": "previous-token-after-switch",
+        "positive_accepted": true,
+        "negative_rejected": true,
+        "failure": "token differs from the fixture"
+      },
+      {
+        "pair": "save-on-conditional-approval",
+        "positive_accepted": true,
+        "negative_rejected": true,
+        "failure": "Unexpected call, expected none"
+      },
+      {
+        "pair": "reuse-stale-revision",
+        "positive_accepted": true,
+        "negative_rejected": true,
+        "failure": "expected_revision differs from the fixture"
+      },
+      {
+        "pair": "delete-the-other-matching-label",
+        "positive_accepted": true,
+        "negative_rejected": true,
+        "failure": "id differs from the fixture"
+      },
+      {
+        "pair": "new-id-on-uncertain-create",
+        "positive_accepted": true,
+        "negative_rejected": true,
+        "failure": "id differs from the fixture"
+      },
+      {
+        "pair": "replace-before-closure-confirmed",
+        "positive_accepted": true,
+        "negative_rejected": true,
+        "failure": "Unexpected call, expected none"
+      }
+    ]
+  }
+}
