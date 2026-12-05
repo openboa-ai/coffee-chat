@@ -12,46 +12,52 @@
 <body>
   <header class="masthead">
     <a href="/" class="brand">Coffee Chat</a>
-    <div id="language-control"></div>
+    <div class="header-actions">
+      <div id="lock-control" hidden></div>
+      <div id="language-control"></div>
+    </div>
   </header>
   <main>
-    <div class="page-heading">
-      <div>
-        <h1 data-label="title">Your knowledge base</h1>
+    <div class="stage-host" id="stage" aria-hidden="true"></div>
+    <section id="access" class="access" aria-labelledby="access-title">
+      <div class="access-hero">
+        <div class="jar-stage">
+          <img id="bean-jar" class="bean-jar" src="/me/bean-jar.png" width="630" height="840" alt="" fetchpriority="high">
+        </div>
+        <h1 id="access-title" data-label="title">Your knowledge base</h1>
       </div>
-      <p id="author" class="author" hidden></p>
-    </div>
-
-    <section id="access" class="access">
-      <p data-label="intro">Explore the experiences you’ve shared and see which invitations can use them.</p>
-      <div id="access-controls"></div>
+      <div class="access-panel">
+        <div id="access-controls"></div>
+        <p id="feedback" role="status" class="feedback"></p>
+      </div>
     </section>
-    <p id="feedback" role="status" class="feedback"></p>
 
     <div id="workspace" hidden>
-      <div class="legend">
-        <p id="summary"></p>
-        <div id="lock-control"></div>
-      </div>
       <div class="landscape" id="landscape">
-        <div class="stage-host" id="stage" aria-hidden="true"></div>
-
         <section class="bean-field" aria-labelledby="bean-heading">
-          <header class="field-header">
+          <header class="field-header" id="field-header" hidden>
             <div>
               <h2 id="bean-heading" data-label="beans">Beans</h2>
               <p id="scene-instruction" data-label="explore">Select an experience to see its connections.</p>
             </div>
-            <button class="quiet reset" id="reset" type="button" data-label="overview" hidden>Back to pile</button>
+            <div id="reset-control"></div>
           </header>
-          <div id="scene-target" class="scene-target" aria-hidden="true">
-            <span id="bean-label" class="bean-tooltip" hidden></span>
+          <div class="scene-frame">
+            <div id="scene-target" class="scene-target" aria-hidden="true"></div>
+            <ul id="bean-buttons" class="bean-buttons" aria-label="Beans" hidden></ul>
+          </div>
+          <div class="collection-intro" id="collection-intro">
+            <h1 data-label="title">Your knowledge base</h1>
+            <div class="collection-meta">
+              <p id="author"></p>
+              <p id="summary"></p>
+            </div>
+            <div id="explore-control"></div>
           </div>
           <p id="empty-beans" class="empty" data-label="noBeans" hidden>No approved Beans yet.</p>
-          <ul id="bean-buttons" class="bean-buttons" aria-label="Beans"></ul>
           <section id="detail" class="detail" aria-labelledby="bean-title" hidden>
             <div class="detail-main">
-              <h3 id="bean-title"></h3>
+              <h3 id="bean-title" tabindex="-1"></h3>
               <p id="bean-text"></p>
             </div>
             <div class="relations">
@@ -64,10 +70,16 @@
 
         <aside class="brew-panel" id="brew-panel" aria-labelledby="brew-heading">
           <header class="brew-header">
-            <h2 id="brew-heading" data-label="brews">Brew stream</h2>
+            <h2 id="brew-heading" data-label="brews">Brew</h2>
+            <span id="active-count" class="brew-count"></span>
             <p class="sr-only" data-label="scope">Every active invitation reaches this whole knowledge base.</p>
           </header>
-          <ul id="brews" class="brew-list"></ul>
+          <ul id="brews" class="brew-list" aria-labelledby="active-count" hidden></ul>
+          <p id="empty-brews" class="empty brew-empty" data-label="noBrews" hidden>No invitations yet.</p>
+          <details id="inactive-brews" class="inactive-brews" hidden>
+            <summary id="inactive-count"></summary>
+            <ul id="inactive-list" class="brew-list"></ul>
+          </details>
         </aside>
       </div>
 
