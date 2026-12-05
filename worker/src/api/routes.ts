@@ -317,6 +317,13 @@ export async function handleBrowserApiRoutes(
   if (!path.startsWith("/api/")) return null;
 
   // Public unauthenticated endpoints under /api/
+  if (path === "/api/health" && method === "GET") {
+    return {
+      response: jsonResponse({ ok: true, service: "coffee-chat", web_origin: env.WEB_ORIGIN }, requestUrl),
+      authKind: "none",
+    };
+  }
+
   if (path === "/api/auth/providers" && method === "GET") {
     return {
       response: jsonResponse({ providers: listConfiguredProviders(env), web_origin: env.WEB_ORIGIN }, requestUrl),
