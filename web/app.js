@@ -36,9 +36,8 @@ const ko = {
 };
 const languageButton = document.querySelector("#language");
 const feedback = document.querySelector("#feedback");
-const url = new URL(location.href);
-const inviteToken = /^[A-Za-z0-9_-]{43}$/.test(url.hash.slice(1)) ? url.hash.slice(1) : "";
-let language = url.searchParams.get("lang") || (navigator.language.startsWith("ko") ? "ko" : "en");
+const invitationPage = document.body.dataset.page === "brew";
+let language = new URLSearchParams(location.search).get("lang") || (navigator.language.startsWith("ko") ? "ko" : "en");
 let ownerRecords;
 let feedbackId;
 const copyFallback = document.createElement("textarea");
@@ -67,10 +66,16 @@ function render() {
 
 languageButton.addEventListener("click", () => {
   language = language === "ko" ? "en" : "ko";
+  const url = new URL(location.href);
   url.searchParams.set("lang", language);
   history.replaceState(null, "", url);
   render();
 });
+
+function readInviteToken() {
+  const token = location.hash.slice(1);
+  return /^[A-Za-z0-9_-]{43}$/.test(token) ? token : "";
+}
 
 function promptFor(kind) {
   if (kind === "install") {
@@ -79,7 +84,9 @@ function promptFor(kind) {
       ? `내 Codex에 OpenBoa의 공식 Coffee Chat 플러그인을 설치해줘. 이미 설치했다면 그대로 사용해줘. CLI를 사용할 수 있다면 다음 명령을 사용해줘. 새 대화가 필요하면 알려줘.\n\n${commands}`
       : `Install OpenBoa’s official Coffee Chat plugin in my Codex. Reuse it if installed. If the Codex CLI is available, run the commands below. Tell me if I should open a new chat.\n\n${commands}`;
   }
-  const link = `${location.origin}/brew/#${inviteToken}`;
+  const token = readInviteToken();
+  if (!token) return "";
+  const link = `${location.origin}/brew/#${token}`;
   return language === "ko"
     ? `$brew 이 Coffee Chat 초대를 열어 상대를 소개해줘. 내 질문은 다음에 할게. ${link}`
     : `$brew Open this Coffee Chat invitation and introduce the author. I’ll ask my own question next. ${link}`;
@@ -87,6 +94,7 @@ function promptFor(kind) {
 
 async function copyPrompt(event) {
   const value = promptFor(event.currentTarget.dataset.copy);
+  if (!value) return;
   try {
     await navigator.clipboard.writeText(value);
     copyFallback.value = "";
@@ -101,9 +109,23 @@ async function copyPrompt(event) {
 }
 
 document.querySelectorAll("[data-copy]").forEach(button => button.addEventListener("click", copyPrompt));
-if (document.body.dataset.page === "brew" && !inviteToken) {
-  document.querySelector("#invalid-link").hidden = false;
-  document.querySelector('[data-copy="invite"]').disabled = true;
+if (invitationPage) {
+  const invalidLink = document.querySelector("#invalid-link");
+  const inviteButton = document.querySelector('[data-copy="invite"]');
+  function renderInvitation() {
+    const hasToken = Boolean(readInviteToken());
+    invalidLink.hidden = hasToken;
+    inviteButton.disabled = !hasToken;
+  }
+
+  window.addEventListener("hashchange", () => {
+    renderInvitation();
+    copyFallback.value = "";
+    copyFallback.hidden = true;
+    feedbackId = undefined;
+    feedback.textContent = "";
+  });
+  renderInvitation();
 }
 
 function putItems(selector, items) {
