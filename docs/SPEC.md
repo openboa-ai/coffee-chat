@@ -7,7 +7,7 @@
 
 ## 1. System Topology & Authoritative Boundaries
 
-Coffee Chat operates as a **single-origin production web and API surface** (`https://coffee-chat.openboa.ai`, configurable via `WEB_ORIGIN`) backed by Cloudflare Workers, Static Assets, D1, and KV:
+Coffee Chat operates as a **single-origin production web and API surface** (`https://coffee-chat.openboa.workers.dev`, configurable via `WEB_ORIGIN` for custom domains such as `https://coffee-chat.openboa.ai`) backed by Cloudflare Workers, Static Assets, and D1:
 
 - **Static SPA (`web/`):** Built with Vite, React 19, TypeScript, and `@openboa/yogurt` (`0.2.0`), served first-party on the canonical origin.
 - **Browser Auth & Management API (`/oauth/*`, `/api/*`):** Authenticated via first-party `__Host-cc_session` `HttpOnly` cookies with strict CSRF protection. One unauthenticated route (`POST /api/brew/status`) checks invitation liveness from a JSON body without exposing Beans.
@@ -31,7 +31,7 @@ Coffee Chat operates as a **single-origin production web and API surface** (`htt
 Copyable prompts shown on the web UI MUST stay 1–2 lines long and delegate client-specific installation and branching to [START.md](../START.md) (mirrored at `/start.md`):
 
 - **Install prompt (1 line):** Points the agent to `https://github.com/openboa-ai/coffee-chat` to set up Coffee Chat.
-- **Guest invitation prompt (2 lines):** Points the agent to `https://github.com/openboa-ai/coffee-chat/blob/main/START.md` alongside `https://coffee-chat.openboa.ai/brew/#<token>`.
+- **Guest invitation prompt (2 lines):** Points the agent to `https://github.com/openboa-ai/coffee-chat/blob/main/START.md` alongside `https://coffee-chat.openboa.workers.dev/brew/#<token>`.
 - **Author connect prompt (1 line):** Points the agent to `START.md` to authenticate `coffee_chat_owner` via OAuth 2.1.
 
 `START.md` enforces:

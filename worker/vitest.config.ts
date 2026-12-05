@@ -13,7 +13,7 @@ export default defineConfig(async () => {
         miniflare: {
           bindings: {
             TEST_MIGRATIONS: migrations,
-            WEB_ORIGIN: "https://coffee-chat.openboa.ai",
+            WEB_ORIGIN: "https://coffee-chat.openboa.workers.dev",
             OAUTH_TX_SECRET: "test-oauth-tx-secret-32-bytes-minimum-value",
             LINKEDIN_CLIENT_ID: "li-client-id",
             LINKEDIN_CLIENT_SECRET: "li-client-secret",

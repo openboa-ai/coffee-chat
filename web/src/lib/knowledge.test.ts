@@ -45,7 +45,7 @@ describe("Coffee Chat Web Knowledge & Prompt Utilities", () => {
     expect(installKo.split("\n")).toHaveLength(1);
     expect(installKo).toContain("https://github.com/openboa-ai/coffee-chat");
 
-    const inviteEn = buildGuestInvitePrompt("en", "https://coffee-chat.openboa.ai/brew/#" + "A".repeat(43));
+    const inviteEn = buildGuestInvitePrompt("en", "https://coffee-chat.openboa.workers.dev/brew/#" + "A".repeat(43));
     expect(inviteEn.split("\n")).toHaveLength(2);
     expect(inviteEn).toContain("START.md");
     expect(inviteEn).not.toContain("coffee-chat-v0.1.0");

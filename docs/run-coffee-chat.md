@@ -47,13 +47,13 @@ python3 -m unittest evals/coffee-chat/test_eval_harness.py -v
 
 ## OAuth provider setup (Production cutover checklist)
 
-Register the exact production redirect URIs on your canonical domain (`https://coffee-chat.openboa.ai`):
+Register the exact production redirect URIs on your active canonical domain (`https://coffee-chat.openboa.workers.dev`, or your custom domain such as `https://coffee-chat.openboa.ai` when attached to Cloudflare DNS):
 
 | Provider | Console setup | Redirect URI | Required Wrangler secrets |
 | --- | --- | --- | --- |
-| **LinkedIn** | Enable product **Sign In with LinkedIn using OpenID Connect** (scopes: `openid`, `profile`, `email`) | `https://coffee-chat.openboa.ai/oauth/linkedin/callback` | `LINKEDIN_CLIENT_ID`, `LINKEDIN_CLIENT_SECRET` |
-| **GitHub** | Create OAuth App (scopes: `read:user`, `user:email`) | `https://coffee-chat.openboa.ai/oauth/github/callback` | `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` |
-| **Google** | Create OAuth 2.0 Web Client (scopes: `openid`, `profile`, `email`) | `https://coffee-chat.openboa.ai/oauth/google/callback` | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` |
+| **LinkedIn** | Enable product **Sign In with LinkedIn using OpenID Connect** (scopes: `openid`, `profile`, `email`) | `https://coffee-chat.openboa.workers.dev/oauth/linkedin/callback` | `LINKEDIN_CLIENT_ID`, `LINKEDIN_CLIENT_SECRET` |
+| **GitHub** | Create OAuth App (scopes: `read:user`, `user:email`) | `https://coffee-chat.openboa.workers.dev/oauth/github/callback` | `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` |
+| **Google** | Create OAuth 2.0 Web Client (scopes: `openid`, `profile`, `email`) | `https://coffee-chat.openboa.workers.dev/oauth/google/callback` | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` |
 
 Also set a 32-byte random signing secret for OAuth transaction cookies:
 ```sh
@@ -90,10 +90,10 @@ npm run deploy
   ```sh
   codex plugin marketplace add openboa-ai/coffee-chat
   codex plugin add coffee-chat@openboa
-  codex mcp add coffee_chat_owner --url https://coffee-chat.openboa.ai/mcp/author
+  codex mcp add coffee_chat_owner --url https://coffee-chat.openboa.workers.dev/mcp/author
   codex mcp login coffee_chat_owner
   ```
-- **Headless / PAT fallback:** Create a scoped Personal Access Token under `https://coffee-chat.openboa.ai/me/settings` and pass it via `--bearer-token-env-var COFFEE_CHAT_AUTHOR_TOKEN`.
+- **Headless / PAT fallback:** Create a scoped Personal Access Token under `https://coffee-chat.openboa.workers.dev/me/settings` and pass it via `--bearer-token-env-var COFFEE_CHAT_AUTHOR_TOKEN`.
 
 ## Legacy operator provisioning (deprecated fallback)
 

@@ -9,7 +9,7 @@ interface TestBindings extends AppEnv {
 }
 
 const typedEnv = workerEnv as unknown as TestBindings;
-const ORIGIN = "https://coffee-chat.openboa.ai";
+const ORIGIN = "https://coffee-chat.openboa.workers.dev";
 const encoder = new TextEncoder();
 
 async function createRsaTestKey() {
@@ -63,8 +63,12 @@ async function callWorker(
   envOverride: Partial<AppEnv> = {},
 ): Promise<Response> {
   const url = path.startsWith("http") ? path : `${ORIGIN}${path}`;
+  const headers = new Headers(init.headers);
+  if (!headers.has("Host")) {
+    headers.set("Host", new URL(url).host);
+  }
   const ctx = createExecutionContext();
-  return handler.fetch!(new Request(url, init), { ...typedEnv, ...envOverride }, ctx);
+  return handler.fetch!(new Request(url, { ...init, headers }), { ...typedEnv, ...envOverride }, ctx);
 }
 
 async function mcpRpc(

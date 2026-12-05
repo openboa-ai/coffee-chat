@@ -21,7 +21,7 @@ The guest puts the question to their own AI agent and follows up naturally in Ko
 ## Ultra-simple entry, full control
 
 1. **One-line install & two-line invitation prompts.** Copy a short prompt pointing to this repository (`START.md`), and your agent handles installation and routing cleanly across **OpenAI Codex** (Desktop & CLI), **Claude Code**, **Cursor**, and standard MCP clients.
-2. **Self-service author sign-in & MCP OAuth 2.1.** Sign in at [coffee-chat.openboa.ai](https://coffee-chat.openboa.ai) with **LinkedIn (OIDC)**, **GitHub**, or **Google (OIDC)**, confirm your guest-visible display name, and connect your agent via standard MCP OAuth 2.1 (with scoped Personal Access Tokens available for headless setups).
+2. **Self-service author sign-in & MCP OAuth 2.1.** Sign in at [coffee-chat.openboa.workers.dev](https://coffee-chat.openboa.workers.dev) with **LinkedIn (OIDC)**, **GitHub**, or **Google (OIDC)**, confirm your guest-visible display name, and connect your agent via standard MCP OAuth 2.1 (with scoped Personal Access Tokens available for headless setups).
 3. **Roast builds your versioned knowledge base.** Write and revise **Beans** via Roast in your agent or directly in **My Page**. Every save requires explicit confirmation of the exact wording and sharing scope. Inspect revision history, archive Beans, or permanently delete them anytime.
 4. **Brew hosts live, isolated conversations.** Create links with optional private recipient labels, guest greetings, expiry dates, and `close_on_finish`. Guests need no account or key. `read_brew` uses a fast single-call path for small libraries and automatically switches to 2-stage index-and-fetch retrieval as your knowledge base grows.
 

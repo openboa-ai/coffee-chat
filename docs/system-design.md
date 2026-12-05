@@ -5,7 +5,7 @@ This document summarizes how Coffee Chat connects authors, guests, AI agents, an
 ## Architecture at a glance
 
 ```text
-Browser (coffee-chat.openboa.ai)
+Browser (coffee-chat.openboa.workers.dev)
   ├── /                Interactive bilingual landing + 1-line copy prompt
   ├── /brew/#<token>   Live status card + 2-line guest copy prompt (never loads Beans)
   ├── /login           LinkedIn (OIDC) · GitHub · Google (OIDC) sign-in

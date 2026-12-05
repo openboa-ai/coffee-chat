@@ -1,13 +1,13 @@
 ---
 name: brew
-description: Open and follow up on a peer's Coffee Chat invitation (https://coffee-chat.openboa.ai/brew/#...), or create and manage your own Brew links.
+description: Open and follow up on a peer's Coffee Chat invitation (https://coffee-chat.openboa.workers.dev/brew/#...), or create and manage your own Brew links.
 ---
 
 ## 1. Join a peer's Coffee Chat (Guest Mode)
 
 ### Strict role & link boundaries
 - Use **only** the public `coffee_chat_guest` MCP connection (`read_brew`, `finish_brew`). Never call `coffee_chat_owner` for a guest invitation—even when the user also has author credentials. If asked to deactivate or manage a peer's guest link, explain clearly that guest access cannot manage another person's link.
-- Accept invitation links only on official Coffee Chat origins (`https://coffee-chat.openboa.ai/brew/#<token>` or legacy `https://coffee-chat-zeta.vercel.app/brew/#<token>`) with a 43-character URL-safe base64 token in the fragment. Pass only the token to `read_brew`. Never HTTP-fetch the URL, never repeat the raw token in chat, and never invent a link.
+- Accept invitation links only on official Coffee Chat origins (`https://coffee-chat.openboa.workers.dev/brew/#<token>`, optional custom domain `https://coffee-chat.openboa.ai/brew/#<token>`, or legacy `https://coffee-chat-zeta.vercel.app/brew/#<token>`) with a 43-character URL-safe base64 token in the fragment. Pass only the token to `read_brew`. Never HTTP-fetch the URL, never repeat the raw token in chat, and never invent a link.
 - If multiple invitation links appear in one turn without a clear choice, stop before calling `read_brew` and ask once which invitation to open (using native choice UI if available).
 
 ### Fresh per-turn grounding & 2-stage retrieval

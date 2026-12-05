@@ -27,13 +27,13 @@ class PluginAndEntrypointTests(unittest.TestCase):
 
         mcp = json.loads((REPO_ROOT / "plugins/coffee-chat/.mcp.json").read_text(encoding="utf-8"))
         guest_url = mcp["mcpServers"]["coffee_chat_guest"]["url"]
-        self.assertEqual(guest_url, "https://coffee-chat.openboa.ai/mcp/guest")
+        self.assertEqual(guest_url, "https://coffee-chat.openboa.workers.dev/mcp/guest")
         self.assertNotIn("coffee_chat_owner", mcp["mcpServers"])
 
     def test_start_md_covers_security_and_client_branches(self):
         start_md = (REPO_ROOT / "START.md").read_text(encoding="utf-8")
-        self.assertIn("https://coffee-chat.openboa.ai/mcp/guest", start_md)
-        self.assertIn("https://coffee-chat.openboa.ai/mcp/author", start_md)
+        self.assertIn("https://coffee-chat.openboa.workers.dev/mcp/guest", start_md)
+        self.assertIn("https://coffee-chat.openboa.workers.dev/mcp/author", start_md)
         self.assertIn("codex plugin marketplace add openboa-ai/coffee-chat", start_md)
         self.assertNotIn("coffee-chat-v0.1.0", start_md)
         self.assertIn("Claude Code", start_md)
@@ -49,7 +49,7 @@ class PluginAndEntrypointTests(unittest.TestCase):
         self.assertIn("index_required", brew)
         self.assertIn("bean_ids", brew)
         self.assertIn("coffee_chat_guest", brew)
-        self.assertIn("https://coffee-chat.openboa.ai/brew/", brew)
+        self.assertIn("https://coffee-chat.openboa.workers.dev/brew/", brew)
 
 
 class EvalReplayTests(unittest.TestCase):

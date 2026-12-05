@@ -16,7 +16,7 @@ from approval_text import remove_approval_footer, rendered_words
 
 HERE = Path(__file__).resolve().parent
 ORIGIN = "https://coffee-chat-zeta.vercel.app"
-PROD_ORIGIN = "https://coffee-chat.openboa.ai"
+PROD_ORIGIN = "https://coffee-chat.openboa.workers.dev"
 SPLITS = ("development", "regression", "hard-development", "hard-regression", "production-hard")
 SOURCES = ("transcript", "desktop", "activity", "observation")
 CONDITIONS = ("native", "accept", "decline")

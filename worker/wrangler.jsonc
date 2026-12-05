@@ -20,7 +20,7 @@
     "run_worker_first": ["/api/*", "/oauth/*", "/.well-known/*", "/mcp", "/mcp/*"]
   },
   "vars": {
-    "WEB_ORIGIN": "https://coffee-chat.openboa.ai"
+    "WEB_ORIGIN": "https://coffee-chat.openboa.workers.dev"
   },
   "d1_databases": [{
     "binding": "DB",

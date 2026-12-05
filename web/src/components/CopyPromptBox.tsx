@@ -26,7 +26,7 @@ export function CopyPromptBox({
   const ko = locale === "ko";
   const [copied, setCopied] = useState(false);
   const [fallbackOpen, setFallbackOpen] = useState(false);
-  const origin = typeof window !== "undefined" ? window.location.origin : "https://coffee-chat.openboa.ai";
+  const origin = typeof window !== "undefined" ? window.location.origin : "https://coffee-chat.openboa.workers.dev";
 
   async function handleCopy(text: string, feedback: string) {
     try {
