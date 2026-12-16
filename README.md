@@ -1,10 +1,15 @@
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="https://raw.githubusercontent.com/openboa-ai/yogurt/3d72c56677ba8bb56ac8f43e89e30013a9779bef/design/assets/projects/coffee.svg">
+  <img src="https://raw.githubusercontent.com/openboa-ai/yogurt/3d72c56677ba8bb56ac8f43e89e30013a9779bef/design/assets/projects/coffee-sweep.svg" width="112" height="112" alt="Steaming Coffee Chat mug">
+</picture>
+
 <!-- starter:project -->
 # coffee-chat
 
 ground for good taste
 <!-- /starter:project -->
 
-**Capture explicitly confirmed human perspective and apply it reliably across human collaboration and agent judgment.**
+A résumé tells you what shipped. Coffee Chat lets you ask what almost didn’t.
 
 In Coffee Chat, a person confirms how they would describe a decision they made. A peer can then ask their agent what mattered in that situation and decide what they would like to discuss together.
 
